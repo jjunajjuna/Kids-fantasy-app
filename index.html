@@ -2214,7 +2214,17 @@ function pRead(){const kid=pKid();const st=UI.rdTab||'rep';
  const E=bookTab('en'),K=bookTab('ko');s+=E.h+K.h;
  const Q=[[0,3,'3~5월'],[3,6,'6~8월'],[6,9,'9~11월'],[9,12,'12~2월']];
  s+=`<div class="card"><h3>한글책 : 영어책 (쪽수)</h3><div class="tiles">${Q.map(([a,b,n])=>{const k=sum(months.slice(a,b),K.tot),e=sum(months.slice(a,b),E.tot);return `<div><small>${n}</small><b>${k&&e?'1 : '+(e/k).toFixed(1):k||e?(k?'한글만':'영어만'):'–'}</b><small>${k.toLocaleString()} : ${e.toLocaleString()}</small></div>`}).join('')}</div></div>`;
+ s+=`<div class="card"><h3>스프레드시트로 보내기</h3><p class="sub">${y}학년도(3월~다음 해 2월)의 책·흘려듣기 기록을 한 줄씩 정리해요. '표 복사'를 누른 뒤 구글 시트의 빈 칸(A1)을 길게 눌러 붙여넣기 하면 칸마다 나뉘어 들어가요.</p><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="rdCopy">표 복사</button>${window.Capacitor?'':'<button class="btn sm g" data-act="rdCsv">CSV 파일 받기</button>'}</div></div>`;
  return s}
+function rdRows(){const C=UI.rdCache;if(!C)return [];const kid=(S.kids||[]).find(k=>k.id===C.kid)||{};const out=[['날짜','아이','종류','제목','단계','쪽수','분','영역','기록']];
+ for(const x of C.D.slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.r.at).localeCompare(String(b.r.at)))){const kind=RK[x.kind].n,by=x.r.by==='kid'?'아이':'부모';
+  if(x.kind==='lis'){out.push([x.date,kid.name||'',kind,x.bks.map(b=>b.t).join(', '),x.lv?lvLabel('lis',x.lv):'','',x.mins||'','',by]);continue}
+  if(!x.bks.length){out.push([x.date,kid.name||'',kind,'(책 정보 없음)','','',x.mins||'','',by]);continue}
+  const per=x.bks.length>1&&x.mins?Math.round(x.mins/x.bks.length):x.mins;for(const b of x.bks)out.push([x.date,kid.name||'',kind,b.t,b.lv?lvLabel(x.kind,b.lv):'',b.pg||'',per||'',b.g||'',by])}
+ return out}
+A.rdCopy=async()=>{const rows=rdRows();if(rows.length<2){toast('이 학년도에는 보낼 기록이 없어요.');return}const tsv=rows.map(r=>r.map(v=>String(v).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+ try{await navigator.clipboard.writeText(tsv)}catch(e){const t=document.createElement('textarea');t.value=tsv;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove()}toast(`${rows.length-1}줄을 복사했어요. 구글 시트에 붙여넣기 하세요.`)};
+A.rdCsv=()=>{const rows=rdRows();if(rows.length<2){toast('이 학년도에는 보낼 기록이 없어요.');return}const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`독서기록_${UI.rdY||syStart(today())}.csv`;document.body.appendChild(a);a.click();a.remove()};
 A.rdTab=d=>{UI.rdTab=d.v;renderParent()};A.rdY=d=>{UI.rdY=(UI.rdY||syStart(today()))+(+d.d);renderParent()};
 A.rpCell=d=>{const C=UI.rdCache;if(!C)return;const kind=d.x.replace(/g$/,''),byG=d.x.endsWith('g');const rows=[];
  for(const x of C.D){if(x.kind!==kind||x.mon!==d.m)continue;if(kind==='lis'){if(x.lv===d.k)rows.push([x.date,(x.bks.map(b=>b.t).join(', ')||'흘려듣기')+' · '+hmT(x.mins)]);continue}
