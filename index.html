@@ -2338,22 +2338,28 @@ A.petGrad=async d=>{if(!canWrite())return;const kid=curKid(),p=d.v,c=compute(kid
 /* ================= 나와의 리그 (지난 나와 비교, 강등 없음) ================= */
 const LG=[['브론즈','#d08b57'],['실버','#cbd5e1'],['골드','#f6c453'],['플래티넘','#5eead4'],['다이아','#7dd3fc'],['마스터','#c084fc'],['레전드','#ff7eb6']];
 const LG0='2026-11-30',LG_PER=3,WK_END='2026-11-30';
+// 12/7부터 더 어렵게: 계획의 90% 이상 + 공부한 날 5일(계획한 날이 적으면 그만큼) + 최근의 나 이상(골드부터 +5%, 다이아부터 +10%), 위 리그일수록 별이 더 필요
+const LG2='2026-12-07',LG_NEED=[3,4,4,5,5,6],LG_CUM=[0,3,7,11,16,21,27],LG_MULT=[1,1,1.05,1.05,1.1,1.1,1.1];
+function planDays(kid,m){let n=0;for(let i=0;i<7;i++){const d=addDays(m,i);if(isRest(d))continue;if(((kid.routine||{})[wdOf(d)]||[]).length)n++}return n}
 function planWeek(kid,m){let n=0;for(let i=0;i<7;i++){const d=addDays(m,i);if(isRest(d))continue;n+=((kid.routine||{})[wdOf(d)]||[]).length}return n}
 function leagueCalc(kid,c){const cur=mondayOf(today());const sc=m=>{let n=0;for(let i=0;i<7;i++){const b=c.byDate[addDays(m,i)];if(b)n+=b.recs.length}return n};
  const ds=Object.keys(c.byDate).filter(d=>c.byDate[d].recs.length).sort();let m=ds.length?mondayOf(ds[0]):cur;if(m<addDays(LG0,-28))m=addDays(LG0,-28);
  const hist=[],weeks=[];let stars=0;
- for(;m<=cur;m=addDays(m,7)){const s=sc(m),past=hist.filter(x=>x>0).slice(-4);const avg=past.length?sum(past,x=>x)/past.length:0;const plan=m>='2026-12-07'?planWeek(kid,m):0;const target=Math.max(past.length?Math.max(3,Math.round(avg)):5,Math.round(plan*.8));
-  const win=s>=target,counted=m>=LG0;let wd=null;if(win){let n=0;for(let i=0;i<7&&!wd;i++){const b=c.byDate[addDays(m,i)];if(b){n+=b.recs.length;if(n>=target)wd=addDays(m,i)}}}if(counted&&win)stars++;weeks.push({mon:m,score:s,target,win:counted&&win,wd,cur:m===cur});hist.push(s)}
- const tier=Math.min(LG.length-1,Math.floor(stars/LG_PER));const inTier=tier===LG.length-1?stars-tier*LG_PER:stars%LG_PER;
- return {stars,tier,inTier,weeks,now:weeks[weeks.length-1]||{score:0,target:5,win:false}}}
+ for(;m<=cur;m=addDays(m,7)){const s=sc(m),past=hist.filter(x=>x>0).slice(-4);const avg=past.length?sum(past,x=>x)/past.length:0;const plan=m>='2026-12-07'?planWeek(kid,m):0;const hard=m>=LG2;
+  let t0=0;for(let i=0;i<LG_CUM.length;i++)if(stars>=LG_CUM[i])t0=i;const mult=LG_MULT[t0];
+  const target=hard?Math.max(past.length?Math.max(4,mult>1?Math.ceil(avg*mult):Math.round(avg)):5,Math.ceil(plan*.9)):Math.max(past.length?Math.max(3,Math.round(avg)):5,Math.round(plan*.8));
+  let days=0;for(let i=0;i<7;i++){const b=c.byDate[addDays(m,i)];if(b&&b.recs.length)days++}const dneed=hard?Math.min(5,Math.max(1,planDays(kid,m)||5)):0;
+  const win=s>=target&&days>=dneed,counted=m>=LG0;let wd=null;if(win){let n=0,dd=0;for(let i=0;i<7&&!wd;i++){const b=c.byDate[addDays(m,i)];if(b&&b.recs.length){n+=b.recs.length;dd++;if(n>=target&&dd>=dneed)wd=addDays(m,i)}}}if(counted&&win)stars++;weeks.push({mon:m,score:s,target,days,dneed,hard,win:counted&&win,wd,cur:m===cur});hist.push(s)}
+ let tier=0;for(let i=0;i<LG_CUM.length;i++)if(stars>=LG_CUM[i])tier=i;const inTier=stars-LG_CUM[tier],need=LG_NEED[tier]||0;
+ return {stars,tier,inTier,need,weeks,now:weeks[weeks.length-1]||{score:0,target:5,win:false}}}
 function lgBadge(t,sz=40){const [n,col]=LG[t];const id='lg'+(++SN);return `<svg viewBox="0 0 48 52" width="${sz}" height="${sz*52/48}" aria-label="${n} 리그"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lt(col,.35)}"/><stop offset="1" stop-color="${dk(col,.25)}"/></linearGradient></defs><path d="M24 2L44 10V26C44 39 34 47 24 50C14 47 4 39 4 26V10Z" fill="url(#${id})" stroke="#fff" stroke-width="2"/>${t>=4?`<path d="M14 6L18 0L24 5L30 0L34 6" fill="${GOLD}" stroke="#fff" stroke-width="1"/>`:''}${star5(24,25,t>=2?11:9,'#fff','opacity=".95"')}${t>=6?star5(12,38,4,GOLD)+star5(36,38,4,GOLD):''}</svg>`}
-const lgStars=(lg)=>lg.tier===LG.length-1?`★${lg.inTier}`:'★'.repeat(lg.inTier)+'<i>'+'★'.repeat(LG_PER-lg.inTier)+'</i>';
+const lgStars=(lg)=>lg.tier===LG.length-1?`★${lg.inTier}`:'★'.repeat(lg.inTier)+'<i>'+'★'.repeat(Math.max(0,(lg.need||LG_PER)-lg.inTier))+'</i>';
 function lgCard(kid,c){const lg=c.lg,n=lg.now,pct=Math.min(100,n.score/Math.max(1,n.target)*100);
- return `<button class="hcard lgcard" style="width:100%;margin-top:10px" data-act="lgView"><span style="width:46px;flex:none">${lgBadge(lg.tier,44)}</span><span style="flex:1"><b>나와의 리그 · ${LG[lg.tier][0]} <span class="lgst">${lgStars(lg)}</span></b><small>${n.win?(mondayOf(today())>=WK_END?'이번 주 보스 격파! 지난 나를 이겼어요':'이번 주 지난 나를 이겼어요!'):`이번 주 퀘스트 ${n.score} / ${n.target}${mondayOf(today())>=WK_END?' · 채우면 '+esc(wkBoss(kid,mondayOf(today())).name)+' 격파!':' · 최근의 나를 이겨 보자'}`}</small><div class="bar" style="margin-top:4px"><i style="width:${pct}%;${n.win?'background:linear-gradient(90deg,#f6c453,#ffe39a)':''}"></i></div></span></button>`}
+ return `<button class="hcard lgcard" style="width:100%;margin-top:10px" data-act="lgView"><span style="width:46px;flex:none">${lgBadge(lg.tier,44)}</span><span style="flex:1"><b>나와의 리그 · ${LG[lg.tier][0]} <span class="lgst">${lgStars(lg)}</span></b><small>${n.win?(mondayOf(today())>=WK_END?'이번 주 보스 격파! 지난 나를 이겼어요':'이번 주 지난 나를 이겼어요!'):`이번 주 퀘스트 ${n.score} / ${n.target}${n.dneed?` · 공부한 날 ${n.days} / ${n.dneed}`:''}${mondayOf(today())>=WK_END?' · 채우면 '+esc(wkBoss(kid,mondayOf(today())).name)+' 격파!':' · 최근의 나를 이겨 보자'}`}</small><div class="bar" style="margin-top:4px"><i style="width:${pct}%;${n.win?'background:linear-gradient(90deg,#f6c453,#ffe39a)':''}"></i></div></span></button>`}
 A.lgView=()=>{const kid=curKid(),c=compute(kid),lg=c.lg;const W=lg.weeks.slice(-8);const mx=Math.max(1,...W.map(w=>Math.max(w.score,w.target)));
- const ov=dlg(`<div style="text-align:center">${lgBadge(lg.tier,72)}<h2 class="disp" style="margin-top:4px">${LG[lg.tier][0]} 리그 <span class="lgst">${lgStars(lg)}</span></h2><p class="sub">다른 친구가 아니라 <b>최근 4주의 나</b>와 겨뤄요. 이번 주 퀘스트 수가 최근 평균 이상이고, 계획한 퀘스트의 80% 이상이면 별 1개! 별 ${LG_PER}개마다 다음 리그로 올라가고 보물상자를 받아요. 쉬는 주가 있어도 내려가지 않아요.</p></div>
- <div class="lgchart">${W.map(w=>`<div class="lgw ${w.cur?'cur':''}"><div class="lgb"><i class="tg" style="bottom:${w.target/mx*100}%"></i><i class="sc ${w.win?'win':''}" style="height:${w.score/mx*100}%"></i></div><b>${w.score}</b><small>${w.cur?'이번 주':(+w.mon.slice(5,7))+'/'+(+w.mon.slice(8))}</small>${w.win?'<span>★</span>':''}</div>`).join('')}</div>
- <p class="note" style="text-align:center">막대: 한 퀘스트 수 · 금색 선: 그 주의 목표(최근 평균)</p>
+ const ov=dlg(`<div style="text-align:center">${lgBadge(lg.tier,72)}<h2 class="disp" style="margin-top:4px">${LG[lg.tier][0]} 리그 <span class="lgst">${lgStars(lg)}</span></h2><p class="sub">다른 친구가 아니라 <b>최근 4주의 나</b>와 겨뤄요. 이번 주에 <b>① 계획한 퀘스트의 90% 이상</b>, <b>② 최근 평균 이상</b>${LG_MULT[lg.tier]>1?`(지금 리그는 평균보다 <b>${Math.round((LG_MULT[lg.tier]-1)*100)}% 더</b>)`:''}, <b>③ 5일 이상</b>(계획한 날이 적으면 그만큼) 공부하면 별 1개! 골드부터는 평균보다 5%, 다이아부터는 10% 더 해야 해요. ${lg.tier<LG.length-1?`${LG[lg.tier][0]}에서 ${LG[lg.tier+1][0]}까지 별 <b>${lg.need}개</b>가 필요해요. 위 리그일수록 별이 더 많이 필요해요.`:'최고 리그예요! 별을 계속 모아 보세요.'} 쉬는 주가 있어도 내려가지 않아요.</p></div>
+ <div class="lgchart">${W.map(w=>`<div class="lgw ${w.cur?'cur':''}"><div class="lgb"><i class="tg" style="bottom:${w.target/mx*100}%"></i><i class="sc ${w.win?'win':''}" style="height:${w.score/mx*100}%"></i></div><b>${w.score}</b>${w.hard?`<small>${w.days}/${w.dneed}일</small>`:''}<small>${w.cur?'이번 주':(+w.mon.slice(5,7))+'/'+(+w.mon.slice(8))}</small>${w.win?'<span>★</span>':''}</div>`).join('')}</div>
+ <p class="note" style="text-align:center">막대: 한 퀘스트 수 · 금색 선: 그 주의 목표 · 일: 공부한 날/필요한 날</p>
  <div class="lgladder">${LG.map((l,i)=>`<div class="${i<=lg.tier?'on':''}">${lgBadge(i,30)}<small>${l[0]}</small></div>`).join('')}</div>
  <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" data-r="1">닫기</button></div>`);
  ov.addEventListener('click',e=>{if(e.target.closest('[data-r]')||e.target===ov)ov.remove()})};
@@ -2451,6 +2457,7 @@ const SH_CODE=`function doPost(e) {
     var last = sh.getLastRow();
     if (last > 1) sh.getRange(2, 1, last - 1, 13).clearContent();
     if (rows.length) sh.getRange(2, 1, rows.length, 13).setValues(rows);
+    if (typeof bkPatch_ === 'function') { try { bkPatch_(sh); } catch (err) {} }
     return ContentService.createTextOutput('ok ' + rows.length);
   } finally {
     lock.releaseLock();
