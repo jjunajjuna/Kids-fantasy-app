@@ -2638,6 +2638,10 @@ const FR={
   ST:[['씨앗',2],['새싹',4],['떡잎',6],['꽃봉오리',8],['첫 꽃과 요정',10],['꽃밭',12],['날개 요정',15],['작은 나무',18],['꽃나무 정원',22],['요정 여왕의 정원',0]]}
 };
 const FR_KEYS=['math','write','habit'];
+// 모습 10가지를 2단계씩 → 20단계. 짝수 단계는 같은 모습이 더 커지고 반짝여요.
+const FR_NEED={math:[4,6,8,10,12,16,20,24,28,32,36,42,48,54,60,68,76,84,92],write:[2,3,4,5,6,8,10,12,14,16,18,21,24,27,30,34,38,42,46],habit:[4,6,8,10,12,16,20,24,28,32,36,42,48,54,60,68,76,84,92]};
+for(const k of ['math','write','habit']){const F=FR[k],base=F.ST.map(x=>x[0]),ST=[];base.forEach((n,i)=>{ST.push([n,0]);ST.push([(i===0?'반짝이는 ':'빛나는 ')+n,0])});ST.forEach((x,i)=>x[1]=FR_NEED[k][i]||0);F.ST=ST}
+const frForm=st=>Math.ceil(st/2);
 function frFoods(kid){const f={math:0,write:0,habit:0},today0=today();
  for(const r of allRecs()){if(r.kid!==kid.id||r.st==='pending'||!r.date||r.date<FR0||r.date>today0)continue;
   if(r.t){const t=taskOf(r.t);if(!t)continue;const nm=(t.name||'')+' '+(t.alias||'');if(t.elem==='math')f.math++;if(t.elem==='habit')f.habit++;if(FR_WRITE.test(nm))f.write++}
@@ -2648,10 +2652,11 @@ function frState(kid){const f=frFoods(kid),o={};for(const k of FR_KEYS){const ST
 const frInfo=(kid,k)=>{kid.fr=kid.fr||{};return kid.fr[k]||{name:FR[k].dn}};
 
 /* --- 그림 --- */
-function frSVG(k,st,col){const id='fr'+(++SN);let s=`<svg viewBox="0 0 120 120" class="petsvg"><defs><radialGradient id="${id}g"><stop offset="0" stop-color="#fff6c8" stop-opacity=".85"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient></defs>`;
+function frSVG(k,st0,col){const id='fr'+(++SN),st=frForm(st0),shine=st0%2===0;let s=`<svg viewBox="0 0 120 120" class="petsvg"><defs><radialGradient id="${id}g"><stop offset="0" stop-color="#fff6c8" stop-opacity=".85"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient></defs>`;
  if(st>=9)s+=`<circle cx="60" cy="62" r="56" fill="url(#${id}g)"/>`;
  s+=`<ellipse cx="60" cy="113" rx="${26+st*1.6}" ry="5" fill="#000" opacity=".22"/>`;
- s+=k==='math'?foxArt(st,col||FR.math.col,id):k==='write'?owlArt(st,col||FR.write.col,id):gardenArt(st,id);
+ const body=k==='math'?foxArt(st,col||FR.math.col,id):k==='write'?owlArt(st,col||FR.write.col,id):gardenArt(st,id);
+ s+=shine?`<g transform="translate(60 112) scale(1.06) translate(-60 -112)">${body}</g>`+sparkle(22,40,3,'#fff3b0')+sparkle(98,34,2.6)+sparkle(100,78,2.2,'#fff3b0'):body;
  if(st>=7){const n=Math.min(8,st-4);for(let i=0;i<n;i++){const a=i/n*Math.PI*2-Math.PI/2;s+=sparkle((60+Math.cos(a)*52).toFixed(1),(60+Math.sin(a)*48).toFixed(1),st>=10?3.4:2.6,i%2?'#fff':GOLD)}}
  return s+'</svg>'}
 function foxArt(st,col,id){const L=lt(col,.4),D=dk(col,.3),W='#fff8ee';let s='';
@@ -2705,11 +2710,11 @@ function gardenArt(st,id){let s='';const flower=(x,y,r,c)=>{let p='';for(let i=0
  for(const [x,y,c] of fl)s+=stem(x,y+8,y)+flower(x,y-3,4,c);
  if(st===6)s+=stem(60,108,80)+flower(60,76,6,'#ff8fb0')+leaf(60,96,-10,-1)+leaf(60,96,10,1);
  if(st>=9)s+=`<path d="M22 50q3-4 6 0q-3 4-6 0zM22 50q-3-4-6 0q3 4 6 0z" fill="#ffd54a"/><path d="M98 70q3-4 6 0q-3 4-6 0zM98 70q-3-4-6 0q3 4 6 0z" fill="#b48cff"/>`;
- s+=fairy(st>=10?60:90,st>=10?20:34,st>=10?1.9:st>=7?1.6:1.3,st>=10);
+ s+=fairy(st>=10?60:90,st>=10?26:34,st>=10?1.9:st>=7?1.6:1.3,st>=10);
  return s}
 
 /* --- 화면 --- */
-function frPanel(kid){const fs=frState(kid);let s=`<div class="ttl" style="margin-top:18px"><h2>동물 친구들</h2><span class="sub">하고 있는 공부와 습관으로 저절로 자라요 · 쉬어도 줄지 않아요</span></div><div class="grid">`;
+function frPanel(kid){const fs=frState(kid);let s=`<div class="ttl" style="margin-top:18px"><h2>동물 친구들</h2><span class="sub">하고 있는 공부와 습관으로 저절로 자라요 · 20단계 · 쉬어도 줄지 않아요</span></div><div class="grid">`;
  for(const k of FR_KEYS){const F=FR[k],fi=frInfo(kid,k),x=fs[k],nm=F.ST[x.stage-1][0];
   s+=`<div class="panel petbox"><div class="row" style="width:100%"><b class="disp" style="font-size:22px">${esc(fi.name)}</b><span class="pill">${F.n}</span><span class="sp"></span><button class="btn sm g" data-act="frRename" data-v="${k}">이름 변경</button></div>
    <div class="pv" data-act="frTalk" data-v="${k}" role="button" aria-label="${esc(fi.name)} 쓰다듬기">${frSVG(k,x.stage)}</div>
@@ -2717,7 +2722,7 @@ function frPanel(kid){const fs=frState(kid);let s=`<div class="ttl" style="margi
    ${x.need?`<div style="width:100%"><div class="bar"><i style="width:${(x.into/x.need*100).toFixed(1)}%"></i></div><small>다음 단계까지 ${F.food} ${x.need-x.into}개 (${x.into}/${x.need})</small></div>`:'<div class="sub">가장 멋지게 자랐어요!</div>'}
    <small class="sub">${F.ico} ${F.how} · 지금까지 ${x.food}개</small></div>`}
  return s+`</div>`}
-function frLine(kid,k,x){const n=kid.name||'',st=x.stage,left=x.need?x.need-x.into:0,F=FR[k],L=[];
+function frLine(kid,k,x){const n=kid.name||'',st=frForm(x.stage),left=x.need?x.need-x.into:0,F=FR[k],L=[];
  if(k==='math'){if(st===1)L.push('(반짝반짝) 알 속에서 별빛이 새어 나와요!',`${F.food}을 먹으면 깨어날 것 같아!`);
   else{L.push(`${n}, 오늘 수학 문제 같이 풀래?`,'틀린 문제는 보물 지도야. 다시 풀면 보물을 찾아!','별사탕 냠냠! 머리가 반짝반짝해졌어!');if(st>=3)L.push(`꼬리가 ${st===10?9:st-1}개가 됐어! 다 ${n} 덕분이야!`);if(st>=6)L.push('어려운 문제도 천천히 읽으면 길이 보여.');if(st===10)L.push(`아홉 꼬리가 다 모였어! ${jo(n,'은','는')} 진짜 수학 마법사야!`)}}
  else if(k==='write'){if(st===1)L.push('(콩콩) 둥지 속 알이 꿈틀거려요!','일기를 쓰면 알이 따뜻해져!');
@@ -2734,7 +2739,7 @@ A.frRename=async d=>{if(!canWrite())return;const kid=curKid(),fi=frInfo(kid,d.v)
 // 새로 자랐으면 축하 (기록한 뒤, 펫 화면을 열 때)
 async function frCelebrate(kid){if(!kid)return;const fs=frState(kid);kid.fr=kid.fr||{};let changed=false;
  for(const k of FR_KEYS){const fi=frInfo(kid,k),st=fs[k].stage,seen=fi.seen==null?1:fi.seen;if(fi.seen==null&&st===1){kid.fr[k]=Object.assign({},fi,{seen:1});changed=true;continue}
-  if(st>seen){kid.fr[k]=Object.assign({},fi,{seen:st});changed=true;snd('evo');await fx(`<div class="art">${frSVG(k,st)}</div><h2>${st===2&&k!=='habit'?'알이 깨어났어요!':'자랐어요!'}</h2><p class="disp" style="font-size:22px">${esc(fi.name)} → ${FR[k].ST[st-1][0]}</p>`,{rays:1,onShow:ov=>sparks(ov.querySelector('.art'),24)})}}
+  if(st>seen){kid.fr[k]=Object.assign({},fi,{seen:st});changed=true;snd('evo');await fx(`<div class="art">${frSVG(k,st)}</div><h2>${frForm(st)===2&&frForm(seen)===1&&k!=='habit'?'알이 깨어났어요!':'자랐어요!'}</h2><p class="disp" style="font-size:22px">${esc(fi.name)} → ${FR[k].ST[st-1][0]}</p>`,{rays:1,onShow:ov=>sparks(ov.querySelector('.art'),24)})}}
  if(changed&&canWrite())saveMain()}
 
 /* ================= 부모 관리 ================= */
