@@ -98,6 +98,10 @@ nav.bot button.on svg{filter:drop-shadow(0 0 6px #f6c453aa)}
 .petR svg{animation-delay:-1.5s}
 .bubble{position:absolute;left:50%;top:6%;transform:translateX(-50%);background:#fffdf5;color:#3b2448;padding:8px 14px;border-radius:16px;font-family:Jua;font-size:17px;white-space:nowrap;box-shadow:0 4px 12px #0006;animation:pop .3s ease}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-8px;border:8px solid transparent;border-top-color:#fffdf5;border-bottom:0;transform:translateX(-50%)}
+.bubble.pb{position:fixed;transform:none;z-index:60;white-space:normal;font-size:15px;line-height:1.4;border:2px solid #9be7c4;border-radius:16px 16px 16px 4px;pointer-events:none}
+.bubble.pb b{display:block;font-size:12px;color:#2f8a63;margin-bottom:2px}
+.bubble.pb small{display:block;font-size:12px;color:#7a6a8a;margin-top:3px}
+.bubble.pb::after{left:18px;bottom:-9px;transform:none;border-width:10px 10px 0 0;border-color:#9be7c4 transparent transparent transparent}
 .heartcard{margin:2px 0 12px;background:linear-gradient(135deg,#4a2a6e,#6b2f5e);border-color:#ff9cc7aa;cursor:pointer}
 .heartcard .hc-h{font-family:Jua,system-ui;color:#ffc6df;font-size:15px}
 .heartcard .hc-t{margin:6px 0 0;font-size:17px;line-height:1.5;color:#fff6fb}
@@ -1568,7 +1572,23 @@ A.hero=(d,el)=>{snd('tap');el.classList.remove('wave');void el.offsetWidth;el.cl
  const st=el.closest('.stage');const old=st.querySelector('.bubble');if(old)old.remove();const b=document.createElement('div');b.className='bubble hb';b.textContent=msg;
  b.style.left=Math.min(st.clientWidth*.42,el.offsetLeft+el.offsetWidth*.55)+'px';b.style.top=(el.offsetTop+el.offsetHeight*.08)+'px';st.appendChild(b);clearTimeout(A._hb);A._hb=setTimeout(()=>b.remove(),3600)};
 A.heartSay=(d,el)=>{const h=document.querySelector('.arena .hero2');if(h){h.scrollIntoView({behavior:'smooth',block:'center'});const kid=curKid();UI.heroTap=3;setTimeout(()=>A.hero({},h),350)}};
-A.petpat=(d,el)=>{snd('pop');const r=el.getBoundingClientRect();for(let i=0;i<5;i++)setTimeout(()=>floatText('♥',r.left+r.width*(.3+Math.random()*.4),r.top+r.height*.3,'#ff7eb6'),i*120);sparks(el,8,['#ff9ccf','#fff'])};
+A.petpat=(d,el)=>{snd('pop');const r=el.getBoundingClientRect();for(let i=0;i<5;i++)setTimeout(()=>floatText('♥',r.left+r.width*(.3+Math.random()*.4),r.top+r.height*.3,'#ff7eb6'),i*120);sparks(el,8,['#ff9ccf','#fff']);
+ const kid=curKid();if(!kid||!kid.pets)return;const p=d.v==='en'?'en':'ko',c=compute(kid),ps=c.pet[p],P=kid.pets[p];const msg=petLine(kid,p,ps,c);
+ document.querySelectorAll('.bubble.pb').forEach(x=>x.remove());const b=document.createElement('div');b.className='bubble pb';b.innerHTML=`<b>${esc(P.name||'드래곤')}</b>${esc(msg.t)}${msg.k?`<small>${esc(msg.k)}</small>`:''}`;document.body.appendChild(b);
+ const bw=Math.min(260,innerWidth*.7);b.style.maxWidth=bw+'px';const x=Math.max(8,Math.min(innerWidth-bw-8,r.left+r.width*.5-20)),y=Math.max(8,r.top-b.offsetHeight-6);b.style.left=x+'px';b.style.top=y+'px';
+ clearTimeout(A._pb);A._pb=setTimeout(()=>b.remove(),4200)};
+/* 드래곤 말: 단계·당근·오늘 독서에 맞춰 바뀌어요. 영어펫은 영어로 말하고 우리말 뜻을 아래에 보여줘요 */
+function petLine(kid,p,ps,c){const n=kid.name||'',st=ps.stage,left=ps.need?ps.need-ps.into:0,readToday=((c.byDate[today()]||{}).car||{})[p]>0,en=p==='en';const L=[];const add=(t,k)=>L.push({t,k});
+ if(st<=2){add('(톡톡…) 알 안에서 무슨 소리가 나요!');add(`…따뜻해. ${jo(n,'이','가')} 책 읽는 소리가 들려!`);add('(쿵쿵) 나 여기 있어! 곧 만나자!');if(left)add(`당근 ${left}개만 더 먹으면 ${st===1?'금이 갈':'깨어날'} 것 같아!`)}
+ else if(en){if(st===3)add(`Hello, ${n}! You are my first friend!`,`안녕, ${n}! 네가 내 첫 친구야!`);
+  add(`Thank you for reading to me, ${n}!`,'책 읽어 줘서 고마워!');add('I love English books! Read one more?','나 영어책이 정말 좋아! 한 권 더 읽을까?');add('You are getting better every day!','너는 날마다 더 잘하고 있어!');
+  if(st>=8)add("Let's beat the monster together!",'같이 몬스터를 무찌르자!');if(st>=13)add('Your words are magic, brave hero!','네 말은 마법이야, 용감한 용사!');
+  if(!readToday)add("Let's read an English book today!",'오늘 영어책 한 권 같이 읽자!');if(ps.avail)add(`I smell ${ps.avail} carrot${ps.avail>1?'s':''}! Yummy!`,`당근 ${ps.avail}개 냄새가 나! 맛있겠다!`);if(left&&left<=3)add(`Only ${left} more carrot${left>1?'s':''} to grow!`,`당근 ${left}개만 더 먹으면 자라!`)}
+ else{if(st===3)add(`크앙! 아니 삐약? 안녕 ${n}! 네가 처음 본 얼굴이야!`);
+  add(`책 읽어 줘서 고마워! 배가 든든해!`);add('오늘은 무슨 책 읽었어? 이야기해 줘!');add(st<=7?'날개가 간질간질해… 곧 날 수 있을 것 같아!':`${n} 덕분에 이렇게 멋지게 컸어!`);
+  if(st>=8)add('같이 몬스터를 무찌르자! 내가 지켜 줄게!');if(st>=13)add(`용사 ${n}, 오늘도 빛나는 하루를 만들자.`);if(st>=17)add('하늘 끝까지 함께 날아가자!');
+  if(!readToday)add('오늘 한글책은 아직이야? 한 권만 같이 읽자!');if(ps.avail)add(`당근 ${ps.avail}개 있지? 주면 쑥쑥 클게!`);if(left&&left<=3)add(`당근 ${left}개만 더 먹으면 진화할 거야!`)}
+ UI.petTalk=UI.petTalk||{};const i=((UI.petTalk[p]??-1)+1+Math.floor(Math.random()*2))%L.length;UI.petTalk[p]=i;return L[i]}
 A.pickCol=(d,el)=>{const row=$('#pc_'+d.v);row.querySelectorAll('button').forEach(b=>b.style.borderColor='transparent');el.style.borderColor='#ffe39a';row.dataset.c=d.c};
 A.savePets=()=>{if(!canWrite())return;const kid=curKid();const P={};for(const p of ['ko','en']){const n=($('#pn_'+p).value||'').trim()||(p==='ko'?'불꽃이':'바람이');const c=$('#pc_'+p).dataset.c||(p==='ko'?'#ff9a3c':'#5ac8fa');P[p]={name:n.slice(0,10),col:c,acc:''}}kid.pets=P;saveMain();snd('evo');render();toast('드래곤 알을 받았어요!')};
 A.petRename=async d=>{const kid=curKid();const n=await promptDlg('새 이름을 지어 주세요',kid.pets[d.v].name);if(n){kid.pets[d.v].name=n.slice(0,10);saveMain();render()}};
