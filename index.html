@@ -827,7 +827,7 @@ function compute(kid){
  c.titles=TITLES.filter(t=>t.ok(c));
  return c;
 }
-function equipped(kid,c,slot){const e=kid.equip[slot];if(e==='none')return null;if(e&&c.owned.has(e)&&IT[e])return IT[e];const a=ITEMS.filter(i=>i.slot===slot&&i.src==='lv'&&i.lv<=c.level);return a.length?a[a.length-1]:null}
+function equipped(kid,c,slot){const e=kid.equip[slot];if(e==='none')return null;if(e&&c.owned.has(e)&&IT[e])return IT[e];const a=ITEMS.filter(i=>i.slot===slot&&i.src==='lv'&&i.lv<=c.level);if(slot==='outfit'){const L=a.filter(i=>i.v&&i.v.aura);if(L.length)return L[L.length-1]}return a.length?a[a.length-1]:null}
 
 /* ================= 아트 (SVG) ================= */
 let SN=0;
@@ -921,6 +921,35 @@ function pBody(g,main,sub,ov,id,skin='#ffe1cc'){
  s+=`<circle cx="58" cy="158" r="6.2" fill="${skin}"/><circle cx="142" cy="158" r="6.2" fill="${skin}"/><path d="M55 161q3 2 6 0M139 161q3 2 6 0" stroke="${SK}" stroke-width="1" fill="none"/>`;
  return s;
 }
+/* --- 레벨 성장 장식: 레벨이 오를수록 하나씩 더해져요 (옷을 바꿔도 유지)
+ 15 머리 반짝임 · 20 머리 꽃장식 · 25 드레스 반짝이 · 30 투명 겹치마/금빛 어깨 · 40 요정 날개 · 50 큰 날개 · 60 떠다니는 꽃잎
+ 70 금빛 날개 테·후광 · 80 왕실 드레스 자락 · 90 별가루 고리 · 99 전설의 여왕(무지개 날개·빛살) --- */
+function growBack(lv,g,main,sub,id){if(lv<40)return '';let s='';
+ s+=`<defs><linearGradient id="${id}wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${lv>=99?'#ffd1ec':'#ffe6f6'}"/><stop offset=".5" stop-color="${lv>=99?'#fff3b0':'#e4dcff'}"/><stop offset="1" stop-color="${lv>=99?'#b9f0ff':'#cfeeff'}"/></linearGradient><radialGradient id="${id}hl"><stop offset="0" stop-color="#fff6c8" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient></defs>`;
+ if(lv>=99){let r='';for(let i=0;i<18;i++){const a=i/18*Math.PI*2;r+=`<path d="M100 78L${(100+Math.cos(a-.06)*96).toFixed(1)} ${(78+Math.sin(a-.06)*96).toFixed(1)}L${(100+Math.cos(a+.06)*96).toFixed(1)} ${(78+Math.sin(a+.06)*96).toFixed(1)}Z"/>`}s+=`<g fill="#fff3b0" opacity=".22">${r}</g>`}
+ if(lv>=70)s+=`<circle cx="100" cy="76" r="50" fill="url(#${id}hl)"/><circle cx="100" cy="76" r="44" fill="none" stroke="${GOLD}" stroke-width="2" opacity=".7"/>`;
+ const big=lv>=50,k=lv>=99?1.25:big?1.1:.85,edge=lv>=70?GOLD:'#ffffff',ew=lv>=70?2.2:1.4;
+ const w=`<path d="M96 134Q66 84 24 92Q14 118 38 134Q16 150 30 176Q62 174 96 144Z" fill="url(#${id}wg)" opacity=".82" stroke="${edge}" stroke-width="${ew}" stroke-linejoin="round"/><path d="M94 136Q62 108 30 104M94 140Q60 146 36 166" stroke="#fff" stroke-width="1.2" fill="none" opacity=".8"/>${big?sparkle(44,110,3.5)+sparkle(50,158,3):''}`;
+ const one=`<g transform="translate(96 138) scale(${k}) translate(-96 -138)">${w}</g>`;
+ s+=one+`<g transform="translate(200 0) scale(-1 1)">${one}</g>`;
+ if(lv>=80&&g==='f')s+=`<path d="M78 148Q36 206 18 262L182 262Q164 206 122 148Z" fill="${dk(main,.12)}" opacity=".95"/><path d="M18 262L182 262" stroke="${GOLD}" stroke-width="4"/><path d="M30 240Q100 256 170 240" stroke="${lt(main,.5)}" stroke-width="2" fill="none" stroke-dasharray="3 5"/>`;
+ if(lv>=80&&g==='m')s+=`<path d="M70 118Q30 196 26 262L174 262Q170 196 130 118Z" fill="${dk(sub,.2)}" stroke="${GOLD}" stroke-width="3"/>`;
+ return s}
+function growDress(lv,g,main,id){let s='';
+ if(lv>=30&&g==='f')s+=`<path d="M77 150Q64 196 52 238Q60 245 68 238Q76 247 84 240Q92 249 100 242Q108 249 116 240Q124 247 132 238Q140 245 148 238Q136 196 123 150Z" fill="#fff" opacity=".26" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>`;
+ if(lv>=30&&g==='m')s+=`<path d="M66 118Q76 110 88 116L86 128Q76 124 68 130Z" fill="${GOLD}" stroke="${GOLD2}"/><path d="M134 118Q124 110 112 116L114 128Q124 124 132 130Z" fill="${GOLD}" stroke="${GOLD2}"/>`;
+ if(lv>=25){const pts=g==='f'?[[70,210],[90,186],[112,222],[128,196],[100,236],[80,232],[122,170],[84,166]]:[[82,150],[118,156],[96,186],[112,190]];s+=pts.map(([x,y],i)=>sparkle(x,y,i%3?2.2:3,i%2?'#fff':'#fff6b0')).join('')}
+ return s}
+function growHair(lv,g,tie){let s='';
+ if(lv>=15)s+=sparkle(80,52,2.6)+sparkle(122,60,2.2)+sparkle(74,108,2);
+ if(lv>=20&&g==='f'){const f=(x,y,r,c)=>{let p='';for(let i=0;i<5;i++){const a=i/5*Math.PI*2-Math.PI/2;p+=`<circle cx="${(x+Math.cos(a)*r).toFixed(1)}" cy="${(y+Math.sin(a)*r).toFixed(1)}" r="${(r*.75).toFixed(1)}" fill="${c}"/>`}return p+`<circle cx="${x}" cy="${y}" r="${(r*.6).toFixed(1)}" fill="#ffd54a"/>`};
+  s+=f(128,66,4,'#fff')+f(133,75,3.2,lt(tie,.3))+f(124,58,2.8,lt(tie,.5))+`<path d="M127 70q4 6 9 6" stroke="#6ad08a" stroke-width="1.6" fill="none"/>`}
+ return s}
+function growFront(lv,g,id){let s='';
+ if(lv>=60){for(const [x,y,r] of [[28,70,4],[172,96,3.6],[22,190,3.4],[180,204,4],[40,128,3],[166,150,3]])s+=heartP(x,y,r,lv>=99?'#ffd54a':'#ffb3d1','opacity=".85"')}
+ if(lv>=90){s+=`<ellipse cx="100" cy="160" rx="92" ry="104" fill="none" stroke="${GOLD}" stroke-width="1.6" stroke-dasharray="1.5 7" stroke-linecap="round" opacity=".8"/>`;for(let i=0;i<10;i++){const a=i/10*Math.PI*2;s+=sparkle((100+Math.cos(a)*92).toFixed(1),(160+Math.sin(a)*104).toFixed(1),i%2?2.6:3.6,i%2?'#fff':GOLD)}}
+ if(lv>=99)s+=star5(100,10,8,'#fff6b0',`stroke="${GOLD}" stroke-width="1.2"`)+sparkle(86,14,3)+sparkle(114,14,3);
+ return s}
 function charSVG(kid,c,o={}){
  {const hi=heroArt(kid,c);if(hi)return hi}
  const g=kid.g==='m'?'m':'f',id='c'+(++SN),th=kid.theme||THEMES[g];
@@ -930,6 +959,7 @@ function charSVG(kid,c,o={}){
  let s=`<svg viewBox="0 0 200 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(kid.name)} 캐릭터"><defs><linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lt(main,.28)}"/><stop offset="1" stop-color="${dk(main,.18)}"/></linearGradient><radialGradient id="${id}a"><stop offset="0" stop-color="${sub}" stop-opacity=".75"/><stop offset="1" stop-color="${sub}" stop-opacity="0"/></radialGradient>${patDef(id,ov.pat,lt(main,.6))}<clipPath id="${id}f"><circle cx="100" cy="77" r="31"/></clipPath></defs>`;
  if(ov.aura)s+=`<circle cx="100" cy="150" r="98" fill="url(#${id}a)"/>${sparkle(30,80,6)}${sparkle(172,60,7)}${sparkle(178,190,5)}${sparkle(22,200,5)}`;
  s+=`<ellipse cx="100" cy="258" rx="54" ry="8" fill="#000" opacity=".3"/>`;
+ s+=growBack(c.level,g,main,sub,id);
  if(ov.cape)s+=`<path d="M64 108Q38 190 46 250L154 250Q162 190 136 108Z" fill="${dk(th.acc||main,.25)}" stroke="${GOLD}" stroke-width="3"/>`;
  const st=kid.style||{},hs=st.hair||(g==='f'?'long':'short'),skin=st.skin||'#ffe1cc',tie=th.main,HL=lt(hair,.35),HD=dk(hair,.25);
  if(g==='f'){
@@ -943,6 +973,7 @@ function charSVG(kid,c,o={}){
  // 목
  s+=`<path d="M93 100L93 121Q100 125 107 121L107 100Z" fill="${skin}"/><path d="M93 106Q100 112 107 106L107 102L93 102Z" fill="${dk(skin,.1)}" opacity=".55"/>`;
  s+=pBody(g,main,sub,ov,id,skin);
+ s+=growDress(c.level,g,main,id);
  s+=`<g transform="translate(0 8)">${pNeck(E('neck')?E('neck').v:null)}</g>`;
  if(c.level>=6)s+=`<circle cx="${g==='f'?86:84}" cy="${g==='f'?138:136}" r="5.6" fill="${GOLD}" stroke="${GOLD2}"/>${star5(g==='f'?86:84,g==='f'?138:136,3.4,'#fff')}`;
  s+=pRing(E('ring')?E('ring').v:null);
@@ -977,8 +1008,10 @@ function charSVG(kid,c,o={}){
   else if(hs==='side')s+=`<path d="M66 82Q60 42 100 41Q140 42 134 82Q131 64 120 58Q96 68 76 60Q68 66 66 82Z" fill="${hair}"/><path d="M118 44Q124 54 122 60" stroke="${dk(hair,.25)}" stroke-width="1.5" fill="none"/>`;
   else s+=`<path d="M66 80Q60 42 100 41Q140 42 134 80Q130 60 117 57L111 66L103 55L95 66L85 57Q72 61 66 80Z" fill="${hair}"/>`;
  }
+ if(!(photo&&/^data:image\//.test(photo)))s+=growHair(c.level,g,tie);
  s+=pEar(E('ear')?E('ear').v:null,g);
  const cr=E('crown');if(cr){const v=Object.assign({},cr.v);if(cr.id==='L10o'||(ov.aura&&v.t==='grand'))v.t='legend';s+=pCrown(v,g)}
+ s+=growFront(c.level,g,id);
  return s+'</svg>';
 }
 /* --- 배경 --- */
