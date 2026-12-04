@@ -2243,6 +2243,11 @@ function shRows(){const out=[];const kids=S.kids||[];
    if(x.kind==='lis'){row(0,x.bks.map(b=>b.t).join(', ')||'(제목 없음)',x.lv,0,x.mins,'');continue}
    if(!x.bks.length){row(0,'(책 정보 없음)','',0,x.mins,'');continue}
    const per=x.bks.length>1&&x.mins?Math.round(x.mins/x.bks.length):x.mins;x.bks.forEach((b,i)=>row(i,b.t||'',b.lv,b.pg,per,b.g||'창작/명작'))}}
+ // 책·흘려듣기가 아닌 공부 기록 (과목별 시간·달성률용)
+ const kn=Object.fromEntries(kids.map(k=>[k.id,k.name||'']));const CAT={eng:'영어 학습',kor:'국어',math:'수학'};
+ for(const r of allRecs().slice().sort((a,b)=>a.date.localeCompare(b.date))){if(!(r.kid in kn)||r.st==='pending'||!r.t||!r.date)continue;const t=taskOf(r.t);if(!t)continue;const kind=r.rk||rkOf(t);if(kind)continue;
+  const mins=num(r.mins)||(isTime(t)?Math.round(num(r.qty,1)*num(t.amt,1)):num(r.min));const mon=r.date.slice(0,7);
+  out.push([String(r.id||r.date)+'#s',r.date,mon,String(syStart(r.date)),kn[r.kid],CAT[t.elem]||'기타',t.name||'','','','',mins||'',(ELEM[t.elem]||ELEM.etc).n,r.by==='kid'?'아이':'부모'])}
  return out}
 const shHash=str=>{let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return String(h)};
 let shT=null;
