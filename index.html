@@ -98,6 +98,8 @@ nav.bot button.on svg{filter:drop-shadow(0 0 6px #f6c453aa)}
 .petR svg{animation-delay:-1.5s}
 .bubble{position:absolute;left:50%;top:6%;transform:translateX(-50%);background:#fffdf5;color:#3b2448;padding:8px 14px;border-radius:16px;font-family:Jua;font-size:17px;white-space:nowrap;box-shadow:0 4px 12px #0006;animation:pop .3s ease}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-8px;border:8px solid transparent;border-top-color:#fffdf5;border-bottom:0;transform:translateX(-50%)}
+.bubble.hb{transform:none;z-index:6;white-space:normal;max-width:56%;font-size:16px;line-height:1.35;border:2px solid #f6c453;border-radius:16px 16px 16px 4px}
+.bubble.hb::after{left:-2px;bottom:-9px;transform:none;border-width:10px 12px 0 0;border-color:#f6c453 transparent transparent transparent}
 .deco{position:absolute;bottom:4%;height:16%}
 .deco svg{height:100%;width:auto}
 .titlebadge{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);font-family:Jua;font-size:14px;background:#000a;border:1.5px solid var(--gold);color:#ffe39a;padding:2px 12px;border-radius:99px;white-space:nowrap}
@@ -1483,7 +1485,17 @@ function vShop(kid,c){
 }
 /* --- 도감 --- */
 A.sound=()=>{S.settings.sound=!S.settings.sound;saveMain();render();snd('tap')};
-A.hero=(d,el)=>{snd('tap');el.classList.remove('wave');void el.offsetWidth;el.classList.add('wave');sparks(el,16);const kid=curKid();const msg=['안녕! 오늘도 모험 가자!','반짝반짝 빛나는 하루!',`${kid.g==='m'?'왕자':'공주'} 출동 준비 완료!`,'몬스터를 물리치러 가자!','책 읽고 드래곤 키우자!'][Math.floor(Math.random()*5)];const st=el.closest('.stage');const old=st.querySelector('.bubble');if(old)old.remove();const b=document.createElement('div');b.className='bubble';b.textContent=msg;st.appendChild(b);setTimeout(()=>b.remove(),2200)};
+A.hero=(d,el)=>{snd('tap');el.classList.remove('wave');void el.offsetWidth;el.classList.add('wave');sparks(el,16);const kid=curKid();
+ const nm=kid.name||'',ttl=kid.g==='m'?'왕자':'공주',t=today(),list=dayState(kid,t),n=list.length,done=list.filter(i=>i.done).length,left=n-done;
+ let pool;
+ if(!n)pool=[`오늘은 쉬는 날! 푹 쉬어야 내일 더 힘이 나!`,`쉬는 것도 용사의 일이야. 잘 쉬자!`,`책 한 권 읽어도 드래곤이 좋아할 거야!`];
+ else if(!left)pool=[`오늘 몬스터 완전 정복! ${nm} 최고야!`,`끝까지 해냈어! 정말 자랑스러워!`,`오늘도 약속을 지켰어. 멋진 ${ttl}!`,`해냈다! 이제 맘껏 놀아도 돼!`];
+ else if(!done)pool=[`첫 공격부터 시작하자! ${nm}는 할 수 있어!`,`하나만 하면 시작이 반이야!`,`오늘의 몬스터, 우리가 이길 거야!`,`천천히 해도 괜찮아. 같이 가자!`];
+ else pool=[`벌써 ${done}개나 했어! 남은 건 ${left}개뿐!`,left===1?`딱 하나 남았어! 마지막 한 방!`:`조금만 더! 몬스터가 휘청거려!`,`잘하고 있어! 이 기세로 가자!`,`힘들면 물 한 잔 마시고 다시 가자!`];
+ pool=pool.concat([`틀려도 괜찮아. 다시 하면 더 강해져!`,`어제보다 더 멋진 ${ttl}가 되는 중이야!`,`집중하는 ${nm} 정말 멋져!`,`모두가 ${nm}를 응원하고 있어!`]);
+ UI.heroMsg=((UI.heroMsg||0)+1+Math.floor(Math.random()*2))%pool.length;const msg=pool[UI.heroMsg];
+ const st=el.closest('.stage');const old=st.querySelector('.bubble');if(old)old.remove();const b=document.createElement('div');b.className='bubble hb';b.textContent=msg;
+ b.style.left=Math.min(st.clientWidth*.42,el.offsetLeft+el.offsetWidth*.55)+'px';b.style.top=(el.offsetTop+el.offsetHeight*.08)+'px';st.appendChild(b);clearTimeout(A._hb);A._hb=setTimeout(()=>b.remove(),3600)};
 A.petpat=(d,el)=>{snd('pop');const r=el.getBoundingClientRect();for(let i=0;i<5;i++)setTimeout(()=>floatText('♥',r.left+r.width*(.3+Math.random()*.4),r.top+r.height*.3,'#ff7eb6'),i*120);sparks(el,8,['#ff9ccf','#fff'])};
 A.pickCol=(d,el)=>{const row=$('#pc_'+d.v);row.querySelectorAll('button').forEach(b=>b.style.borderColor='transparent');el.style.borderColor='#ffe39a';row.dataset.c=d.c};
 A.savePets=()=>{if(!canWrite())return;const kid=curKid();const P={};for(const p of ['ko','en']){const n=($('#pn_'+p).value||'').trim()||(p==='ko'?'불꽃이':'바람이');const c=$('#pc_'+p).dataset.c||(p==='ko'?'#ff9a3c':'#5ac8fa');P[p]={name:n.slice(0,10),col:c,acc:''}}kid.pets=P;saveMain();snd('evo');render();toast('드래곤 알을 받았어요!')};
