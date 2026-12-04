@@ -979,6 +979,8 @@ function charSVG(kid,c,o={}){
   if(hs==='long')s+=`<path d="M68 70Q52 120 58 168Q62 182 74 176Q70 186 84 182Q92 176 100 178Q108 176 116 182Q130 186 126 176Q138 182 142 168Q148 120 132 70Z" fill="${hair}"/><path d="M66 120Q62 150 70 170M134 120Q138 150 130 170" stroke="${HD}" stroke-width="1.6" fill="none" opacity=".6"/>`;
   else if(hs==='bob')s+=`<path d="M66 70Q56 104 64 118Q82 126 100 124Q118 126 136 118Q144 104 134 70Z" fill="${hair}"/>`;
   else if(hs==='twin')s+=`<path d="M70 62Q40 70 40 112Q38 142 52 158Q50 138 58 122Q64 104 74 86Z" fill="${hair}"/><path d="M130 62Q160 70 160 112Q162 142 148 158Q150 138 142 122Q136 104 126 86Z" fill="${hair}"/><path d="M48 100Q46 124 52 146M152 100Q154 124 148 146" stroke="${HD}" stroke-width="1.4" fill="none" opacity=".6"/>`;
+  else if(hs==='wave')s+=`<path d="M68 70Q50 104 56 136Q48 150 58 162Q52 176 66 182Q72 190 84 184Q92 180 100 182Q108 180 116 184Q128 190 134 182Q148 176 142 162Q152 150 144 136Q150 104 132 70Z" fill="${hair}"/><path d="M60 130q8 8 4 18M140 130q-8 8 -4 18M64 160q8 6 4 14M136 160q-8 6 -4 14" stroke="${HD}" stroke-width="1.6" fill="none" opacity=".6"/>`;
+  else if(hs==='pony')s+=`<path d="M66 72Q60 96 70 108L130 108Q140 96 134 72Z" fill="${hair}"/><path d="M128 52Q156 60 152 104Q150 132 138 150Q146 124 140 104Q136 82 124 66Z" fill="${hair}"/><path d="M146 92q-4 22 -8 40" stroke="${HD}" stroke-width="1.4" fill="none" opacity=".6"/>`;
   else if(hs==='bun')s+=`<circle cx="100" cy="38" r="16" fill="${hair}"/><path d="M90 30Q98 26 106 30" stroke="${HL}" stroke-width="2" fill="none" opacity=".7"/>`;
  }
  s+=pOff(E('off')?E('off').v:null);
@@ -997,21 +999,30 @@ function charSVG(kid,c,o={}){
  if(photo&&/^data:image\//.test(photo)){
   s+=`<image href="${photo}" x="69" y="46" width="62" height="62" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}f)"/><circle cx="100" cy="77" r="31" fill="none" stroke="${sub}" stroke-width="3"/>`;
  }else{
-  const iris=g==='f'?'#6b3f2a':'#3a2a1f';
-  // 눈
-  for(const x of [87,113]){
-   s+=`<ellipse cx="${x}" cy="82" rx="6.4" ry="7.8" fill="#fff"/><ellipse cx="${x}" cy="83" rx="5" ry="6.4" fill="url(#${id}e)"/><ellipse cx="${x}" cy="84" rx="2.4" ry="3" fill="#1e1018"/><circle cx="${x+1.8}" cy="79.6" r="2" fill="#fff"/><circle cx="${x-2}" cy="86.4" r="1" fill="#fff" opacity=".9"/>`;
-  }
-  if(g==='f')s+=`<path d="M79.5 78Q87 72 94.5 77.5" stroke="#2b1a2e" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M80 78.5l-3-2.4M81.6 76.6l-2.2-2.8" stroke="#2b1a2e" stroke-width="1.4" stroke-linecap="round"/><path d="M105.5 77.5Q113 72 120.5 78" stroke="#2b1a2e" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M120 78.5l3-2.4M118.4 76.6l2.2-2.8" stroke="#2b1a2e" stroke-width="1.4" stroke-linecap="round"/>`;
+  const iris=st.eyeCol||(g==='f'?'#6b3f2a':'#3a2a1f'),eye=st.eye||'round';
+  // 눈 (동그란 / 웃는 / 살짝 올라간 / 가는 눈)
+  if(eye==='smile'){s+=`<path d="M80 84Q87 76 94 84M106 84Q113 76 120 84" stroke="#2b1a2e" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;if(g==='f')s+=`<path d="M80.5 83.5l-3-1.6M119.5 83.5l3-1.6" stroke="#2b1a2e" stroke-width="1.4" stroke-linecap="round"/>`}
+  else{for(const x of [87,113]){const tf=eye==='up'?`rotate(${x<100?9:-9} ${x} 82)`:eye==='mono'?`translate(0 82) scale(1 .74) translate(0 -82)`:'';
+   s+=`<g transform="${tf}"><ellipse cx="${x}" cy="82" rx="6.4" ry="7.8" fill="#fff"/><ellipse cx="${x}" cy="83" rx="5" ry="6.4" fill="url(#${id}e)"/><ellipse cx="${x}" cy="84" rx="2.4" ry="3" fill="#1e1018"/><circle cx="${x+1.8}" cy="79.6" r="2" fill="#fff"/><circle cx="${x-2}" cy="86.4" r="1" fill="#fff" opacity=".9"/>${eye==='mono'?`<path d="M${x-7} 76Q${x} 73 ${x+7} 76" stroke="#2b1a2e" stroke-width="3" fill="none" stroke-linecap="round"/>`:''}</g>`}}
+  if(eye==='smile'||eye==='mono'){}else if(eye==='up'){s+=`<path d="M79.5 79Q87 71 94.5 76" stroke="#2b1a2e" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M105.5 76Q113 71 120.5 79" stroke="#2b1a2e" stroke-width="2.4" fill="none" stroke-linecap="round"/>`+(g==='f'?`<path d="M80 79l-3.4-1.2M120 79l3.4-1.2" stroke="#2b1a2e" stroke-width="1.4" stroke-linecap="round"/>`:'')}
+  else if(g==='f')s+=`<path d="M79.5 78Q87 72 94.5 77.5" stroke="#2b1a2e" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M80 78.5l-3-2.4M81.6 76.6l-2.2-2.8" stroke="#2b1a2e" stroke-width="1.4" stroke-linecap="round"/><path d="M105.5 77.5Q113 72 120.5 78" stroke="#2b1a2e" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M120 78.5l3-2.4M118.4 76.6l2.2-2.8" stroke="#2b1a2e" stroke-width="1.4" stroke-linecap="round"/>`;
   else s+=`<path d="M80 78Q87 74 94 78M106 78Q113 74 120 78" stroke="#2b1a2e" stroke-width="2" fill="none" stroke-linecap="round"/>`;
   s+=`<path d="M81 70Q87 67 93 69M107 69Q113 67 119 70" stroke="${dk(hair,.1)}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
   s+=`<path d="M99 92q1 1.4 2 0" stroke="${dk(skin,.25)}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
   s+=`<ellipse cx="79" cy="94" rx="6" ry="3.4" fill="#ff8fb0" opacity=".45"/><ellipse cx="121" cy="94" rx="6" ry="3.4" fill="#ff8fb0" opacity=".45"/>`;
   s+=g==='f'?`<path d="M94 98Q100 104 106 98Q100 101 94 98Z" fill="#e0607a" stroke="#c44a64" stroke-width="1" stroke-linejoin="round"/>`:`<path d="M94 98Q100 103 106 98" stroke="#b84a5e" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  if(st.freck)for(const [x,y] of [[76,90],[80,92],[78,95],[124,90],[120,92],[122,95]])s+=`<circle cx="${x}" cy="${y}" r=".9" fill="${dk(skin,.35)}" opacity=".7"/>`;
+  if(st.dimple)s+=`<path d="M89 99q1.6 1.8 0 3.4M111 99q-1.6 1.8 0 3.4" stroke="${dk(skin,.22)}" stroke-width="1" fill="none" stroke-linecap="round"/>`;
+  if(st.mole){const M={cheekL:[82,98],cheekR:[118,98],eyeL:[79,87],eyeR:[121,87],chin:[104,106],lip:[108,96]}[st.mole];if(M)s+=`<circle cx="${M[0]}" cy="${M[1]}" r="1.1" fill="#4a3030"/>`}
+  if(st.glass){const gc=st.glassCol||'#3b2a4a';s+=st.glass==='square'?`<rect x="78" y="75" width="18" height="14" rx="4" fill="#cfe8ff" fill-opacity=".18" stroke="${gc}" stroke-width="1.8"/><rect x="104" y="75" width="18" height="14" rx="4" fill="#cfe8ff" fill-opacity=".18" stroke="${gc}" stroke-width="1.8"/>`:`<circle cx="87" cy="82" r="9.5" fill="#cfe8ff" fill-opacity=".18" stroke="${gc}" stroke-width="1.8"/><circle cx="113" cy="82" r="9.5" fill="#cfe8ff" fill-opacity=".18" stroke="${gc}" stroke-width="1.8"/>`;s+=`<path d="M96.5 81Q100 78.5 103.5 81" stroke="${gc}" stroke-width="1.6" fill="none"/><path d="M77.5 80L70 78M122.5 80L130 78" stroke="${gc}" stroke-width="1.6"/>`}
   s=s.replace(`<clipPath id="${id}f">`,`<radialGradient id="${id}e" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="${lt(iris,.35)}"/><stop offset="1" stop-color="${iris}"/></radialGradient><clipPath id="${id}f">`);
   // 앞머리
   if(g==='f'){
-   s+=`<path d="M67 82Q62 42 100 40Q138 42 133 82Q130 64 120 57Q114 68 102 62Q94 72 82 64Q74 70 67 82Z" fill="${hair}"/>`;
+   const bang=st.bang||'';
+   if(bang==='straight')s+=`<path d="M67 84Q62 40 100 40Q138 40 133 84Q132 74 128 68L72 68Q68 74 67 84Z" fill="${hair}"/><path d="M72 68L128 68" stroke="${HD}" stroke-width="1.2" opacity=".5"/>`;
+   else if(bang==='side')s+=`<path d="M67 82Q62 42 100 40Q138 42 133 82Q131 62 120 56Q104 58 88 68Q76 72 67 82Z" fill="${hair}"/>`;
+   else if(bang==='none')s+=`<path d="M67 86Q62 42 100 40Q138 42 133 86Q132 66 120 59Q110 54 101 60Q100 54 99 60Q90 54 80 59Q68 66 67 86Z" fill="${hair}"/><path d="M100 41V58" stroke="${HD}" stroke-width="1.2" opacity=".6"/>`;
+   else s+=`<path d="M67 82Q62 42 100 40Q138 42 133 82Q130 64 120 57Q114 68 102 62Q94 72 82 64Q74 70 67 82Z" fill="${hair}"/>`;
    s+=`<path d="M68 76Q62 100 70 122Q74 106 73 90Z" fill="${hair}"/><path d="M132 76Q138 100 130 122Q126 106 127 90Z" fill="${hair}"/>`;
    s+=`<path d="M80 50Q96 42 114 47" stroke="${HL}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/><path d="M84 56Q92 52 100 53" stroke="${HL}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".4"/>`;
    if(hs==='twin')s+=`<path d="M66 66l-9-7v14zM66 66l9-7v14z" fill="${tie}" stroke="${dk(tie,.25)}"/><circle cx="66" cy="66" r="3" fill="${lt(tie,.4)}"/><path d="M134 66l-9-7v14zM134 66l9-7v14z" fill="${tie}" stroke="${dk(tie,.25)}"/><circle cx="134" cy="66" r="3" fill="${lt(tie,.4)}"/>`;
@@ -1020,6 +1031,11 @@ function charSVG(kid,c,o={}){
   else if(hs==='curly'){let c='';for(let i=0;i<8;i++){const a=Math.PI*(1.05+i*0.13);c+=`<circle cx="${(100+Math.cos(a)*32).toFixed(1)}" cy="${(74+Math.sin(a)*30).toFixed(1)}" r="10" fill="${hair}"/>`}s+=c+`<path d="M70 66Q100 46 130 66Q120 56 100 56Q80 56 70 66Z" fill="${hair}"/>`}
   else if(hs==='side')s+=`<path d="M66 82Q60 42 100 41Q140 42 134 82Q131 64 120 58Q96 68 76 60Q68 66 66 82Z" fill="${hair}"/><path d="M118 44Q124 54 122 60" stroke="${dk(hair,.25)}" stroke-width="1.5" fill="none"/>`;
   else s+=`<path d="M66 80Q60 42 100 41Q140 42 134 80Q130 60 117 57L111 66L103 55L95 66L85 57Q72 61 66 80Z" fill="${hair}"/>`;
+  const pc=st.pinCol||'#ff5d8f';
+  if(st.pin==='band')s+=`<path d="M70 62Q100 34 130 62" stroke="${pc}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M76 54Q100 38 124 54" stroke="${lt(pc,.4)}" stroke-width="1.4" fill="none"/>`;
+  else if(st.pin==='pin')s+=`<rect x="118" y="58" width="12" height="3.4" rx="1.6" fill="${pc}" transform="rotate(-20 124 60)"/><rect x="117" y="64" width="12" height="3.4" rx="1.6" fill="${lt(pc,.3)}" transform="rotate(-20 123 66)"/>`;
+  else if(st.pin==='ribbon')s+=`<path d="M124 56l-9-7v14zM124 56l9-7v14z" fill="${pc}" stroke="${dk(pc,.25)}"/><circle cx="124" cy="56" r="2.6" fill="${lt(pc,.4)}"/>`;
+  else if(st.pin==='star')s+=star5(124,58,6,pc,'stroke="#fff" stroke-width=".8"');
  }
  if(!(photo&&/^data:image\//.test(photo)))s+=growHair(c.level,g,tie);
  s+=pEar(E('ear')?E('ear').v:null,g);
@@ -2943,18 +2959,33 @@ function pLog(){const kid=pKid(),c=compute(kid),t=today();
 /* --- 아이 --- */
 function pKids(){
  if(UI.pk){const k=UI.pk==='new'?null:S.kids.find(x=>x.id===UI.pk);const g=k?k.g:'f',th=k?k.theme:THEMES.f,st=(k&&k.style)||{};
-  return `<div class="card"><h3>${k?esc(k.name)+' 설정':'아이 추가'}</h3><div class="fl"><label>이름<input id="k_name" maxlength="10" value="${k?esc(k.name):''}"></label><label>캐릭터<select id="k_g"><option value="f" ${g==='f'?'selected':''}>공주</option><option value="m" ${g==='m'?'selected':''}>왕자</option></select></label>
-  <label>헤어스타일<select id="k_hs">${[['long','긴 머리(공주)'],['bob','단발(공주)'],['twin','양갈래(공주)'],['bun','올림머리(공주)'],['short','짧은 머리(왕자)'],['side','옆가르마(왕자)'],['curly','곱슬(왕자)']].map(([v,n])=>`<option value="${v}" ${(st.hair||(g==='f'?'long':'short'))===v?'selected':''}>${n}</option>`).join('')}</select></label>
-  <label>피부톤<select id="k_sk">${[['#ffe1cc','밝은 톤'],['#f6d0b1','자연 톤'],['#e8b48f','따뜻한 톤'],['#c98e66','짙은 톤']].map(([v,n])=>`<option value="${v}" ${(st.skin||'#ffe1cc')===v?'selected':''}>${n}</option>`).join('')}</select></label>
+  return `<div class="card"><h3>${k?esc(k.name)+' 설정':'아이 추가'}</h3><div class="fl"><label>이름<input id="k_name" maxlength="10" value="${k?esc(k.name):''}"></label><label>캐릭터<select id="k_g" data-act="kPrev"><option value="f" ${g==='f'?'selected':''}>공주</option><option value="m" ${g==='m'?'selected':''}>왕자</option></select></label>
+  <label>헤어스타일<select id="k_hs" data-act="kPrev">${[['long','긴 머리(공주)'],['wave','긴 웨이브(공주)'],['pony','포니테일(공주)'],['bob','단발(공주)'],['twin','양갈래(공주)'],['bun','올림머리(공주)'],['short','짧은 머리(왕자)'],['side','옆가르마(왕자)'],['curly','곱슬(왕자)']].map(([v,n])=>`<option value="${v}" ${(st.hair||(g==='f'?'long':'short'))===v?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>피부톤<select id="k_sk" data-act="kPrev">${[['#ffe1cc','밝은 톤'],['#f6d0b1','자연 톤'],['#e8b48f','따뜻한 톤'],['#c98e66','짙은 톤']].map(([v,n])=>`<option value="${v}" ${(st.skin||'#ffe1cc')===v?'selected':''}>${n}</option>`).join('')}</select></label>
+  ${lookFields(st)}
   <label>생일 (생일 한정 상품)<input type="date" id="k_bd" value="${k&&k.bday?esc(k.bday):''}"></label>
-  <label>머리색<input type="color" id="k_hair" value="${k&&k.hair?k.hair:(g==='f'?'#6b3f22':'#3d2a1f')}"></label><label>테마 메인<input type="color" id="k_c1" value="${th.main}"></label><label>테마 보조<input type="color" id="k_c2" value="${th.sub}"></label><label>테마 포인트<input type="color" id="k_c3" value="${th.acc}"></label>
+  <label>머리색<input type="color" id="k_hair" data-act="kPrev" value="${k&&k.hair?k.hair:(g==='f'?'#6b3f22':'#3d2a1f')}"></label><label>테마 메인<input type="color" id="k_c1" value="${th.main}"></label><label>테마 보조<input type="color" id="k_c2" value="${th.sub}"></label><label>테마 포인트<input type="color" id="k_c3" value="${th.acc}"></label>
   <label>공격 확인<select id="k_ap">${[['','전체 설정 따름'],['on','부모 확인 후 보상'],['off','바로 보상']].map(([v,n])=>`<option value="${v}" ${((k&&k.approval)||'')===v?'selected':''}>${n}</option>`).join('')}</select></label></div>
   ${k?`<h3 style="margin-top:14px">사진</h3><p class="sub">사진을 올리면 얼굴 자리에 들어가요. 작게 줄여 이 가족 계정에만 저장돼요.</p><div class="row"><input type="file" id="k_photo" accept="image/*" style="max-width:260px">${PHOTO[k.id]?'<button class="btn sm g" data-act="kPhotoDel">사진 지우기</button>':''}</div>${k.pets?`<h3 style="margin-top:14px">드래곤</h3><div class="fl">${['ko','en'].map(p=>`<label>${p==='ko'?'한글':'영어'} 드래곤 이름<input id="k_p${p}" maxlength="10" value="${esc(k.pets[p].name)}"></label><label>색<input type="color" id="k_pc${p}" value="${k.pets[p].col}"></label>`).join('')}</div>`:'<p class="sub" style="margin-top:10px">드래곤은 아이가 드래곤 화면에서 직접 골라요.</p>'}`:''}
   <div class="row" style="margin-top:14px"><button class="btn" data-act="kSave">저장</button><button class="btn g" data-act="kCancel">취소</button><span class="sp"></span>${k?'<button class="btn sm g" data-act="kDel" style="color:#b91c1c">아이 삭제</button>':''}</div></div>`}
  return `<div class="card"><h3>아이</h3><div class="lst">${S.kids.map(k=>{const c=compute(k);return `<div class="li"><span class="ava" style="background:${k.theme.main}">${headSVG(k,c)}</span><div class="t"><b>${esc(k.name)} ${k.g==='m'?'왕자':'공주'}</b><small>Lv.${c.level} · ${c.gold} G · 카드 ${c.cardKinds}장</small></div><button class="btn sm g" data-act="kEdit" data-v="${k.id}">설정</button></div>`}).join('')}</div><button class="btn" style="margin-top:10px" data-act="kEdit" data-v="new">아이 추가</button></div>`}
-A.kEdit=d=>{UI.pk=d.v;renderParent(true)};A.kCancel=()=>{UI.pk=null;renderParent(true)};
+/* 닮은꼴 꾸미기: 눈·앞머리·안경·주근깨·보조개·점·머리 장식 */
+const LOOK=[['k_eye','눈 모양','eye',[['','동그란 눈'],['smile','웃는 눈'],['up','살짝 올라간 눈'],['mono','가는 눈(홑꺼풀)']]],
+ ['k_eyec','눈동자 색','eyeCol',[['','기본 갈색'],['#2a1a1a','짙은 검정'],['#8a5a3b','밝은 갈색'],['#4a6b8a','회청색']]],
+ ['k_bang','앞머리(공주)','bang',[['','기본 앞머리'],['straight','일자 앞머리'],['side','옆으로 넘긴 앞머리'],['none','앞머리 없음']]],
+ ['k_gl','안경','glass',[['','없음'],['round','동그란 안경'],['square','네모 안경']]],
+ ['k_glc','안경 색','glassCol',[['','짙은 보라'],['#1f1f1f','검정'],['#c0392b','빨강'],['#d4a017','금색'],['#ff7eb6','분홍']]],
+ ['k_fr','주근깨','freck',[['','없음'],['1','있음']]],['k_dp','보조개','dimple',[['','없음'],['1','있음']]],
+ ['k_mole','점','mole',[['','없음'],['cheekL','왼쪽 볼'],['cheekR','오른쪽 볼'],['eyeL','왼쪽 눈 밑'],['eyeR','오른쪽 눈 밑'],['lip','입 옆'],['chin','턱']]],
+ ['k_pin','머리 장식','pin',[['','없음'],['pin','머리핀'],['band','머리띠'],['ribbon','리본'],['star','별 핀']]],
+ ['k_pinc','장식 색','pinCol',[['','분홍'],['#7c5cff','보라'],['#3fa9f5','하늘'],['#f6c453','노랑'],['#ffffff','하양']]]];
+function lookFields(st){return `<div style="grid-column:1/-1;border-top:1px dashed #d9cfe8;margin-top:6px;padding-top:8px"><b>닮은꼴 꾸미기</b> <span class="sub">아이 얼굴 특징을 골라 보세요</span></div>${LOOK.map(([id,lb,key,opts])=>`<label>${lb}<select id="${id}" data-act="kPrev">${opts.map(([v,n])=>`<option value="${v}" ${String(st[key]||'')===v?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}<div id="k_prev" style="grid-column:1/-1;display:flex;justify-content:center"></div>`}
+function lookVals(){const o={};for(const [id,,key] of LOOK){const v=val(id);if(v)o[key]=(key==='freck'||key==='dimple')?1:v}return o}
+A.kPrev=()=>{const box=$('#k_prev');if(!box)return;const k=UI.pk==='new'?null:S.kids.find(x=>x.id===UI.pk);const t=Object.assign(newKid(val('k_name')||'미리보기',val('k_g')),{id:'__prev',hair:val('k_hair'),theme:{main:val('k_c1'),sub:val('k_c2'),acc:val('k_c3')},style:Object.assign({hair:val('k_hs'),skin:val('k_sk')},lookVals()),equip:k?k.equip:{}});
+ const c=k?compute(k):{level:1,owned:new Set()};box.innerHTML=`<div style="width:150px;height:203px;background:#2a1d5c;border-radius:12px">${charSVG(t,c)}</div>`};
+A.kEdit=d=>{UI.pk=d.v;renderParent(true);setTimeout(()=>A.kPrev(),50)};A.kCancel=()=>{UI.pk=null;renderParent(true)};
 A.kSave=async()=>{const name=val('k_name').trim();if(!name){toast('이름을 적어 주세요.');return}let k=UI.pk==='new'?null:S.kids.find(x=>x.id===UI.pk);if(!k){if(!planInfo().paid&&S.kids.length>=1){toast('무료 회원은 아이 1명까지 쓸 수 있어요.');return}k=newKid(name,val('k_g'));S.kids.push(k)}
- Object.assign(k,{name:name.slice(0,10),g:val('k_g'),hair:val('k_hair'),theme:{main:val('k_c1'),sub:val('k_c2'),acc:val('k_c3')},style:{hair:val('k_hs'),skin:val('k_sk')},approval:val('k_ap'),bday:val('k_bd')});
+ Object.assign(k,{name:name.slice(0,10),g:val('k_g'),hair:val('k_hair'),theme:{main:val('k_c1'),sub:val('k_c2'),acc:val('k_c3')},style:Object.assign({hair:val('k_hs'),skin:val('k_sk')},lookVals()),approval:val('k_ap'),bday:val('k_bd')});
  if(k.pets)['ko','en'].forEach(p=>{const n=val('k_p'+p).trim();if(n)k.pets[p].name=n.slice(0,10);const c=val('k_pc'+p);if(c)k.pets[p].col=c});
  const f=$('#k_photo');if(f&&f.files&&f.files[0]){try{PHOTO[k.id]=await shrinkPhoto(f.files[0]);markDirty('photo:'+k.id)}catch(e){toast('사진을 읽지 못했어요.')}}
  UI.pk=null;pRefresh();toast('저장했어요.')};
