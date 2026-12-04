@@ -119,6 +119,7 @@ nav.bot button.on svg{filter:drop-shadow(0 0 6px #f6c453aa)}
 .qty button{width:30px;height:30px;border-radius:9px;background:#ffffff1c;font-weight:700}
 .qty b{min-width:22px;text-align:center}
 .qside{display:grid;justify-items:end;gap:4px}
+.tmgo{min-width:0;padding:4px 10px;font-size:12px}.tmrun{display:inline-flex;align-items:center;gap:4px;background:#2b1f4d;border:1px solid #8f7be0;border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;color:#ffe9a8;font-variant-numeric:tabular-nums}.tmrun::before{content:'⏱';margin-right:2px}.tmx{background:#ffffff1f;border:0;color:#fff;border-radius:50%;width:22px;height:22px;font-size:11px;cursor:pointer}
 /* MONSTER */
 .mcard{padding:12px;border-radius:18px;background:var(--panel);border:1.5px solid #ffffff1f;text-align:center;display:grid;gap:6px;justify-items:center}
 .mcard svg.m{width:110px;height:110px}
@@ -1210,12 +1211,26 @@ function advCard(kid,c,it,mlv){
  else if(it.t){const t=taskOf(it.t);ico=elemIco(t.elem);gain=`<span>+${ML(t.lp)*it.q} LP</span><span>+${MG(t.gold)*it.q} G</span>${t.car?`<span>${t.pet==='ko'?'한글':'영어'}펫 당근 ${t.car*it.q}</span>`:''}`}
  else{const co=courseOf(it.c);const b=it.step?bookOf(co,it.step.b):null;ico=b?bossSVG({boss:b.boss}):elemIco('math');gain=`<span>+${ML(co.stepLP)} LP</span><span>+${MG(co.stepGold)} G</span>`;if(it.step&&it.unitEnd)tags=`<span class="tagg">${it.step.u}단원 완료! +${co.unitLP} LP</span>`;if(!it.step&&!it.done)tags='<span class="tagg">코스 완주!</span>'}
  const pend=it.done&&!it.ok;
- return `<div class="qcard ${it.done?'fin':''}" id="q_${esc(it.sid)}"><div class="ico">${ico}</div><div><h3>${esc(it.label)}</h3><div class="rw">${gain}${tags}${it.extra?'<span>오늘만</span>':''}${pend?'<span>확인 대기</span>':''}</div></div><div class="qside">${it.done?`<span class="btn sm done">${pend?'대기':'완료!'}</span>`:(it.c&&!it.step)?'':`<button class="btn atkbtn" data-act="atk" data-v="${esc(it.sid)}">공격!</button>`}</div></div>`;
+ return `<div class="qcard ${it.done?'fin':''}" id="q_${esc(it.sid)}"><div class="ico">${ico}</div><div><h3>${esc(it.label)}</h3><div class="rw">${gain}${tags}${it.extra?'<span>오늘만</span>':''}${pend?'<span>확인 대기</span>':''}</div></div><div class="qside">${it.done?`<span class="btn sm done">${pend?'대기':'완료!'}</span>`:(it.c&&!it.step)?'':`${tmBtn(it)}<button class="btn atkbtn" data-act="atk" data-v="${esc(it.sid)}">공격!</button>`}</div></div>`;
 }
+// ── 공부 타이머: 이 폰에만 시작 시각을 적어 두고, 공격할 때 걸린 분을 기록에 남겨요 ──
+const tmK=(kid,sid)=>`kfw_tm_${kid.id}_${today()}_${sid}`;
+const tmGet=(kid,sid)=>{try{return num(localStorage.getItem(tmK(kid,sid)))}catch(e){return 0}};
+const tmSet=(kid,sid,v)=>{try{v?localStorage.setItem(tmK(kid,sid),String(v)):localStorage.removeItem(tmK(kid,sid))}catch(e){}};
+const tmFmt=ms=>{const sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+function tmBtn(it){const kid=curKid();if(!kid||it.w)return '';const t0=tmGet(kid,it.sid);
+ return t0?`<span class="tmrun"><span class="tmv" data-t0="${t0}">${tmFmt(Date.now()-t0)}</span><button class="tmx" data-act="tmOff" data-v="${esc(it.sid)}" aria-label="타이머 끄기">✕</button></span>`
+  :`<button class="btn sm g tmgo" data-act="tmGo" data-v="${esc(it.sid)}">⏱ 시작</button>`}
+A.tmGo=d=>{const kid=curKid();if(!kid)return;tmSet(kid,d.v,Date.now());snd('tap');toast('타이머 시작! 다 하면 "공격!"을 눌러요.')};
+A.tmOff=async d=>{const kid=curKid();if(!kid)return;if(!await confirmDlg('타이머를 끌까요?\n지금까지 잰 시간은 지워져요.','끄기'))return;tmSet(kid,d.v,0);render()};
+setInterval(()=>{for(const el of document.querySelectorAll('.tmv[data-t0]'))el.textContent=tmFmt(Date.now()-num(el.dataset.t0))},1000);
+async function tmTake(kid,sid){const t0=tmGet(kid,sid);if(!t0)return 0;const m=Math.max(1,Math.round((Date.now()-t0)/60000));
+ if(m>180&&!await confirmDlg(`타이머가 ${m}분이에요.\n켜 둔 채 잊었다면 "빼기"를 눌러 시간 없이 기록해요.`,'그대로 기록','빼기'))return -1;return m}
 A.atk=async d=>{if(!canWrite()||UI.busy)return;const kid=curKid(),t=today();const it=dayState(kid,t).find(i=>i.sid===d.v);if(!it||it.done)return;
- let rd=null;if(it.t&&!it.w&&rkOf(taskOf(it.t))){rd=await readDlg(kid,taskOf(it.t),num(it.q,1),'공격!');if(!rd)return;it.q=rd.q}
- else if(it.t&&isTime(taskOf(it.t))&&!it.w){const t=taskOf(it.t);const q=await qtyDlg(`${t.name} — 몇 분 했나요?`,t,num(it.q,1),'공격!');if(!q)return;it.q=q}
- let r;if(it.w){if(!it.wids||!it.wids.length){toast('오늘 다시 풀 오답이 없어요!');return}const res=await wrongDlg(kid,it.wids);if(!res)return;r=wrongRec(kid,it.sid,res,t,'kid')}else r=itemRec(kid,it,t,'kid');if(!r){toast('코스를 모두 끝냈어요!');return}if(rd)applyRd(kid,r,rd);
+ let tmin=await tmTake(kid,it.sid);const tmUsed=tmin!==0;if(tmin<0)tmin=0;
+ let rd=null;if(it.t&&!it.w&&rkOf(taskOf(it.t))){const tt=taskOf(it.t);rd=await readDlg(kid,tt,tmin&&isTime(tt)?tmin/num(tt.amt,1):num(it.q,1),'공격!');if(!rd)return;it.q=rd.q}
+ else if(it.t&&isTime(taskOf(it.t))&&!it.w){const tt=taskOf(it.t);const q=await qtyDlg(`${tt.name} — 몇 분 했나요?`,tt,tmin?tmin/num(tt.amt,1):num(it.q,1),'공격!');if(!q)return;it.q=q}
+ let r;if(it.w){if(!it.wids||!it.wids.length){toast('오늘 다시 풀 오답이 없어요!');return}const res=await wrongDlg(kid,it.wids);if(!res)return;r=wrongRec(kid,it.sid,res,t,'kid')}else r=itemRec(kid,it,t,'kid');if(!r){toast('코스를 모두 끝냈어요!');return}if(rd)applyRd(kid,r,rd);if(tmin&&!num(r.mins)&&!(it.t&&isTime(taskOf(it.t))))r.mins=tmin;if(tmUsed)tmSet(kid,it.sid,0);
  const pb=partyBonus(kid,compute(kid));const crit=Math.random()*100<num(RW().critPct,20)+pb.crit;if(crit){r.crit=1;r.u.gold+=num(RW().critGold,5)}if(pb.gold&&r.u.gold)r.u.gold=Math.round(r.u.gold*(1+pb.gold/100));if(r.pet&&pb.car&&Math.random()*100<pb.car){r.u.car=num(r.u.car)+1/num(r.qty,1);r.pcar=1}setTotals(r);
  const b=compute(kid);addRec(r);const a=compute(kid);
  const koNow=a.clears.some(x=>!b.clears.some(y=>y.date===x.date));
@@ -2245,9 +2260,11 @@ function shRows(){const out=[];const kids=S.kids||[];
    const per=x.bks.length>1&&x.mins?Math.round(x.mins/x.bks.length):x.mins;x.bks.forEach((b,i)=>row(i,b.t||'',b.lv,b.pg,per,b.g||'창작/명작'))}}
  // 책·흘려듣기가 아닌 공부 기록 (과목별 시간·달성률용)
  const kn=Object.fromEntries(kids.map(k=>[k.id,k.name||'']));const CAT={eng:'영어 학습',kor:'국어',math:'수학'};
- for(const r of allRecs().slice().sort((a,b)=>a.date.localeCompare(b.date))){if(!(r.kid in kn)||r.st==='pending'||!r.t||!r.date)continue;const t=taskOf(r.t);if(!t)continue;const kind=r.rk||rkOf(t);if(kind)continue;
-  const mins=num(r.mins)||(isTime(t)?Math.round(num(r.qty,1)*num(t.amt,1)):num(r.min));const mon=r.date.slice(0,7);
-  out.push([String(r.id||r.date)+'#s',r.date,mon,String(syStart(r.date)),kn[r.kid],CAT[t.elem]||'기타',t.name||'','','','',mins||'',(ELEM[t.elem]||ELEM.etc).n,r.by==='kid'?'아이':'부모'])}
+ for(const r of allRecs().slice().sort((a,b)=>a.date.localeCompare(b.date))){if(!(r.kid in kn)||r.st==='pending'||!r.date)continue;let t=null,elem='etc',title=r.name||'',mins=num(r.mins);
+  if(r.t){t=taskOf(r.t);if(!t)continue;if(r.rk||rkOf(t))continue;elem=t.elem||'etc';title=t.name||title;if(!mins)mins=isTime(t)?Math.round(num(r.qty,1)*num(t.amt,1)):num(r.min)}
+  else if(r.c){const c=courseOf(r.c);elem=(c&&c.elem)||'math';title=(c&&c.name)||title}
+  else if(r.hw){elem='etc'}else continue;const mon=r.date.slice(0,7);
+  out.push([String(r.id||r.date)+'#s',r.date,mon,String(syStart(r.date)),kn[r.kid],CAT[elem]||'기타',title,'','','',mins||'',(ELEM[elem]||ELEM.etc).n,r.by==='kid'?'아이':'부모'])}
  return out}
 const shHash=str=>{let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return String(h)};
 let shT=null;
