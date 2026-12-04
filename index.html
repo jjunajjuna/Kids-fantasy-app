@@ -1334,8 +1334,38 @@ const HEART_LINES=[
  n=>`울고 싶을 땐 울어도 돼. 울고 나면 다시 힘이 나.`,
  n=>`오늘도 ${jo(n,'을','를')} 사랑해. 언제나, 무슨 일이 있어도.`
 ];
-function heartLine(kid,ds){let h=0;for(const ch of (kid.id||'')+ds)h=(h*31+ch.charCodeAt(0))>>>0;const d=Math.floor(Date.parse(ds+'T12:00:00')/864e5);return HEART_LINES[(d+h%7)%HEART_LINES.length](kid.name||'우리 아이')}
-function heartCard(kid){return `<div class="panel heartcard" data-act="heartSay" role="button" aria-label="오늘의 마음 한마디 듣기"><div class="hc-h">💗 오늘의 마음 한마디</div><p class="hc-t">${esc(heartLine(kid,today()))}</p></div>`}
+const HM_J={'아':['아','야'],'야':['아','야'],'이':['이','가'],'가':['이','가'],'은':['은','는'],'는':['은','는'],'을':['을','를'],'를':['을','를'],'과':['과','와'],'와':['과','와']};
+const hmFill=(t,kid)=>{const n=kid.name||'';const c=n.charCodeAt(n.length-1)-0xAC00,bat=c>=0&&c<11172&&c%28>0;return String(t).replace(/\{이름\}(아|야|이|가|은|는|을|를|과|와)?/g,(m,j)=>n+(j?HM_J[j][bat?0:1]:''))};
+function heartPick(kid,ds){const nm=kid.name||'우리 아이',mine=((S&&S.heartMsgs)||[]).filter(m=>m.t&&(m.kid==='all'||m.kid===kid.id));
+ const sch=mine.filter(m=>m.date===ds);if(sch.length)return {t:hmFill(sch[sch.length-1].t,kid),mom:1};
+ let h=0;for(const ch of (kid.id||'')+ds)h=(h*31+ch.charCodeAt(0))>>>0;const d=Math.floor(Date.parse(ds+'T12:00:00')/864e5);
+ const own=mine.filter(m=>!m.date),base=S&&S.settings&&S.settings.heartBase===false?[]:HEART_LINES;
+ if(own.length&&(!base.length||d%2===0))return {t:hmFill(own[(Math.floor(d/2)+h%5)%own.length].t,kid),mom:1};
+ if(!base.length)return {t:HEART_LINES[0](nm)};
+ return {t:base[(d+h%7)%base.length](nm)}}
+function heartLine(kid,ds){return heartPick(kid,ds).t}
+function heartCard(kid){const p=heartPick(kid,today());return `<div class="panel heartcard" data-act="heartSay" role="button" aria-label="오늘의 마음 한마디 듣기"><div class="hc-h">💗 ${p.mom?'엄마의 한마디':'오늘의 마음 한마디'}</div><p class="hc-t">${esc(p.t)}</p></div>`}
+/* 부모 화면: 마음 한마디 관리 */
+function pHeart(){const kids=S.kids||[],t=today(),L=S.heartMsgs||[];const kn=id=>id==='all'?'모든 아이':((kids.find(k=>k.id===id)||{}).name||'(지운 아이)');
+ let s=`<div class="card"><h3>오늘 보이는 말</h3>${kids.map(k=>{const p=heartPick(k,t);return `<div class="li"><span class="t"><b>${esc(k.name)}</b><small>${p.mom?'엄마가 쓴 말':'기본 문구'}</small></span><span style="flex:2">${esc(p.t)}</span></div>`}).join('')||'<p class="sub">아이를 먼저 추가해 주세요.</p>'}</div>`;
+ s+=`<div class="card"><h3>엄마의 한마디 쓰기</h3><p class="sub">아이 모험 화면의 분홍 카드와 캐릭터 말풍선으로 나와요. <b>{이름}</b>이라고 쓰면 아이 이름으로 바뀌어요. 뒤에 붙는 '아/야, 이/가, 은/는, 을/를'도 이름에 맞게 저절로 고쳐져요.</p>
+ <textarea id="hm_t" rows="3" maxlength="90" placeholder="예) {이름}아, 오늘 친구한테 먼저 인사한 거 정말 용감했어. 엄마는 {이름}가 자랑스러워!" style="width:100%;margin-top:8px"></textarea>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><label class="sub">누구에게<select id="hm_k"><option value="all">모든 아이</option>${kids.map(k=>`<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('')}</select></label>
+ <label class="sub">언제<select id="hm_when" data-act="hmWhen"><option value="">돌아가며 (이틀에 한 번)</option><option value="date">이 날짜에만</option></select></label>
+ <input type="date" id="hm_d" value="${t}" style="display:none"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" data-act="hmAdd">추가</button></div></div>`;
+ const up=L.filter(m=>!m.date||m.date>=t).sort((a,b)=>String(a.date||'9').localeCompare(String(b.date||'9'))),past=L.filter(m=>m.date&&m.date<t);
+ s+=`<div class="card"><h3>엄마가 쓴 말 (${L.length})</h3>${up.length?up.map(m=>`<div class="li"><span class="t" style="flex:3"><b>${esc(m.t)}</b><small>${esc(kn(m.kid))} · ${m.date?(m.date===t?'오늘':m.date.slice(5).replace('-','/'))+'에만':'돌아가며'}</small></span><button class="btn sm g" data-act="hmDel" data-v="${esc(m.id)}">지우기</button></div>`).join(''):'<p class="sub">아직 없어요. 위에서 써 보세요.</p>'}
+ ${past.length?`<details style="margin-top:8px"><summary class="sub" style="cursor:pointer">지난 날짜에 보여준 말 ${past.length}개</summary>${past.sort((a,b)=>b.date.localeCompare(a.date)).map(m=>`<div class="li"><span class="t" style="flex:3">${esc(m.t)}<small>${esc(kn(m.kid))} · ${m.date}</small></span><button class="btn sm g" data-act="hmDel" data-v="${esc(m.id)}">지우기</button></div>`).join('')}</details>`:''}</div>`;
+ s+=`<div class="card"><label class="li"><input type="checkbox" data-act="hmBase" ${S.settings.heartBase===false?'':'checked'}><span class="t">기본 문구 30개도 함께 쓰기<small>끄면 엄마가 쓴 말만 나와요</small></span></label>
+ <details style="margin-top:6px"><summary class="sub" style="cursor:pointer">기본 문구 보기</summary><ol class="sub" style="margin:6px 0 0 18px;line-height:1.7">${HEART_LINES.map(f=>`<li>${esc(f(kids[0]?kids[0].name:'우리 아이'))}</li>`).join('')}</ol></details></div>`;
+ return s}
+A.hmWhen=(d,el)=>{const x=document.getElementById('hm_d');if(x)x.style.display=el.value==='date'?'':'none'};
+A.hmAdd=()=>{const t=(document.getElementById('hm_t')||{}).value||'';if(!t.trim()){toast('하고 싶은 말을 적어 주세요.');return}
+ const when=document.getElementById('hm_when').value,date=when==='date'?document.getElementById('hm_d').value:'';if(when==='date'&&!date){toast('날짜를 골라 주세요.');return}
+ S.heartMsgs=S.heartMsgs||[];S.heartMsgs.push({id:uid(),t:t.trim().slice(0,90),kid:document.getElementById('hm_k').value||'all',date,at:new Date().toISOString()});saveMain();toast(date?'그날 아이 화면에 나와요.':'아이 화면에 돌아가며 나와요.');renderParent()};
+A.hmDel=async d=>{if(!(await confirmDlg('이 말을 지울까요?','지우기')))return;S.heartMsgs=(S.heartMsgs||[]).filter(m=>m.id!==d.v);saveMain();renderParent()};
+A.hmBase=(d,el)=>{S.settings.heartBase=el.checked;saveMain();renderParent()};
 /* --- 모험 (오늘의 전투) --- */
 function vAdv(kid,c){
  const t=today(),list=dayState(kid,t),n=list.length,done=list.filter(i=>i.done).length,left=n-done;
@@ -2581,9 +2611,9 @@ function renderParent(top){
  let el=$('.par');const y=el&&!top?el.scrollTop:0;
  if(!el){el=document.createElement('div');el.className='par';$('#app').appendChild(el)}
  pKid();
- const T=[['check','오늘 체크'],['report','주간 리포트'],['read','독서 기록'],['acad','학원·일정'],['routine','시간표'],['course','진도 코스'],['grade','학년 지도'],['wrong','오답 노트'],['money','용돈'],['reward','보상 쿠폰'],['tasks','할 일 목록'],['log','기록·통계'],['kids','아이'],['set','설정']];
+ const T=[['check','오늘 체크'],['report','주간 리포트'],['read','독서 기록'],['acad','학원·일정'],['routine','시간표'],['course','진도 코스'],['grade','학년 지도'],['wrong','오답 노트'],['money','용돈'],['reward','보상 쿠폰'],['heart','마음 한마디'],['tasks','할 일 목록'],['log','기록·통계'],['kids','아이'],['set','설정']];
  if(IS_OWNER)T.push(['admin','관리자']);
- const P={read:pRead,check:pCheck,report:pReport,admin:pAdmin,acad:pAcad,routine:pRoutine,course:pCourse,grade:pGrade,wrong:pWrong,weekly:pWeekly,reward:pReward,money:pMoney,items:pItems,tasks:pTasks,log:pLog,kids:pKids,set:pSet}[UI.ptab]||pCheck;
+ const P={read:pRead,check:pCheck,report:pReport,admin:pAdmin,acad:pAcad,routine:pRoutine,course:pCourse,grade:pGrade,wrong:pWrong,weekly:pWeekly,reward:pReward,money:pMoney,heart:pHeart,items:pItems,tasks:pTasks,log:pLog,kids:pKids,set:pSet}[UI.ptab]||pCheck;
  const pend=allRecs().filter(r=>r.st==='pending').length;
  el.innerHTML=`<div class="ph"><h1 class="disp">부모 관리</h1><span class="sub" style="color:#d8ccff">${mode==='db'?'계정에 저장 중':'이 기기에만 저장 중'}${planInfo().label?' · '+planInfo().label:''}</span><button class="btn sm" data-act="closeParent">아이 화면</button></div><div class="tabs">${T.map(([k,n])=>`<button class="${UI.ptab===k?'on':''}" data-act="ptab" data-v="${k}">${n}${k==='check'&&pend?' ('+pend+')':''}${k==='money'&&mPendN()?' ('+mPendN()+')':''}${k==='reward'&&S.coupons.some(x=>!x.used)?' ('+S.coupons.filter(x=>!x.used).length+')':''}</button>`).join('')}</div><div class="wrap">${UI.ptab==='check'?noticeBar():''}${PAID_TABS[UI.ptab]&&!planInfo().paid?lockCard(PAID_TABS[UI.ptab]):S.kids.length||UI.ptab==='kids'||UI.ptab==='set'||UI.ptab==='admin'?P():'<div class="card">아이를 먼저 추가해 주세요.</div>'}</div>`;
  el.scrollTop=y;
