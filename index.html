@@ -128,7 +128,7 @@ nav.bot button.on svg{filter:drop-shadow(0 0 6px #f6c453aa)}
 .qty button{width:30px;height:30px;border-radius:9px;background:#ffffff1c;font-weight:700}
 .qty b{min-width:22px;text-align:center}
 .qside{display:grid;justify-items:end;gap:4px}
-.tmgo{min-width:0;padding:4px 10px;font-size:12px}.tmrun{display:inline-flex;align-items:center;gap:4px;background:#2b1f4d;border:1px solid #8f7be0;border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;color:#ffe9a8;font-variant-numeric:tabular-nums}.tmrun::before{content:'⏱';margin-right:2px}.tmrun.paused{border-color:#ffd34d88;color:#ffd34d}.tmrun.paused .tmv{animation:tmblink 1.4s infinite}@keyframes tmblink{50%{opacity:.45}}.tmx{background:#ffffff1f;border:0;color:#fff;border-radius:50%;width:22px;height:22px;font-size:11px;cursor:pointer}
+.tmgo{min-width:0;padding:4px 10px;font-size:12px}.tmrun{display:inline-flex;align-items:center;gap:4px;background:#2b1f4d;border:1px solid #8f7be0;border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;color:#ffe9a8;font-variant-numeric:tabular-nums}.tmrun::before{content:'⏱';margin-right:2px}.nightw{background:linear-gradient(#2a1d4f,#1b1236);border:1px solid #7a5fd0;color:#e9e1ff;line-height:1.5}.nightok{background:#1d2f2a;border:1px solid #4ca154;color:#c9f2cf}.tmrun.paused{border-color:#ffd34d88;color:#ffd34d}.tmrun.paused .tmv{animation:tmblink 1.4s infinite}@keyframes tmblink{50%{opacity:.45}}.tmx{background:#ffffff1f;border:0;color:#fff;border-radius:50%;width:22px;height:22px;font-size:11px;cursor:pointer}
 /* MONSTER */
 .mcard{padding:12px;border-radius:18px;background:var(--panel);border:1.5px solid #ffffff1f;text-align:center;display:grid;gap:6px;justify-items:center}
 .mcard svg.m{width:110px;height:110px}
@@ -737,7 +737,10 @@ function setTotals(r){const u=r.u||{},q=num(r.qty,1);r.lp=Math.round(num(u.lp)*q
 
 /* ================= 규칙 ================= */
 const RW=()=>S.settings.rw;const ML=v=>Math.round(num(v)*num(RW().lpMul,1));const MG=v=>Math.round(num(v)*num(RW().goldMul,1));
-const taskOf=id=>S.tasks.find(t=>t.id===id);
+const taskOf=id=>S.tasks.find(t=>t.id===id)||(id==='brace'?BRACE:null);
+/* 밤 몬스터: 가족 설정 기록(hist)에서 그날 규칙을 찾아요. 바꾼 날부터 앞으로만 적용 */
+const BRACE={id:'brace',name:'교정기 끼기',elem:'habit',unit:'회',amt:1,lp:5,gold:2,car:0};
+function nightRule(ds){const h=((S.night&&S.night.hist)||[]).filter(x=>x.from<=ds).sort((a,b)=>a.from.localeCompare(b.from));return h.length?h[h.length-1]:null}
 const courseOf=id=>S.courses.find(c=>c.id===id);
 const kidTasks=kid=>S.tasks.filter(t=>t.kids==='all'||(Array.isArray(t.kids)&&t.kids.includes(kid.id)));
 const isRest=ds=>S.settings.restDates.includes(ds)||S.settings.restWd.includes(wdOf(ds));
@@ -781,6 +784,7 @@ function dayList(kid,ds){
   else{const t=taskOf(s.t);if(t)out.push({sid:s.id,slot:s,t:t.id,q:num(s.q,1),extra:s.extra})}
  }
  out.push(...hwItems(kid,ds));
+ const nr=nightRule(ds);if(nr&&nr.on&&nr.brace)out.push({sid:'brace',slot:{id:'brace'},t:'brace',q:1});
  return out;
 }
 function dayState(kid,ds){
@@ -789,7 +793,7 @@ function dayState(kid,ds){
  const csm={};for(const it of list.filter(i=>i.c)){const c=courseOf(it.c);const cs=csm[c.id]=csm[c.id]||Object.assign(courseState(c),{k:0});if(it.rec){it.step=cs.seq[it.rec.cidx];it.label=it.rec.name}else{it.cidx=cs.order[cs.k++];it.step=it.cidx==null?null:cs.seq[it.cidx];it.label=stepName(c,it.step);it.unitEnd=it.step&&unitEnds(cs,it.cidx)}}
  const usedW=new Set(rs.filter(r=>r.wr).flatMap(r=>[...(r.wr.ok||[]),...(r.wr.bad||[])]));const ow=openWrongs(kid).filter(w=>!usedW.has(w.id));
  for(const it of list.filter(i=>i.w)){if(it.rec){it.label=it.rec.name;continue}it.wids=ow.splice(0,it.n).map(w=>w.id);const ws=it.wids.map(id=>S.wrongs.find(w=>w.id===id));it.label=ws.length?`오답 다시 풀기 · ${ws.slice(0,2).map(wLabel).join(', ')}${ws.length>2?' 외 '+(ws.length-2)+'개':''}`:'오답 다시 풀기 (오늘 몫 없음)'}
- for(const it of list.filter(i=>i.t)){const t=taskOf(it.t);it.label=`${t.name} ${amtTxt(t,it.q)}`}
+ for(const it of list.filter(i=>i.t)){const t=taskOf(it.t);it.label=t.id==='brace'?'🦷 교정기 끼기 (자기 전)':`${t.name} ${amtTxt(t,it.q)}`}
  for(const it of list.filter(i=>i.hw)){const h=(S.hw||[]).find(x=>x.id===it.hw);it.h=h;it.label=it.rec?it.rec.name:(h?hwLabel(h)+(h.due<today()&&!it.rec?' (마감 지남)':h.due===today()?' (오늘 마감)':''):'학원 숙제')}
  return list;
 }
@@ -834,6 +838,11 @@ function compute(kid){
  c.chests=c.chestsBase+(c.level-1)+Math.floor((c.readMin.ko+c.readMin.en)/Math.max(30,num(RW().readChest,300)));
  const opens=S.opens.filter(o=>o.kid===kid.id);c.chestsAvail=Math.max(0,c.chests-opens.length);
  c.gold+=sum(opens,o=>num(o.gold))-sum(S.buys.filter(b=>b.kid===kid.id),b=>num(b.price))-sum((S.coupons||[]).filter(x=>x.kid===kid.id),x=>num(x.price));
+ // 밤 몬스터: 끝난 날(어제까지) 중 할 일이 남은 날 밤에 골드를 가져가요 (가진 골드보다 많이는 못 가져가요)
+ c.night=[];const nh=(S.night&&S.night.hist)||[];if(nh.length){const allR=all;
+  for(let d=nh.map(x=>x.from).sort()[0];d<today();d=addDays(d,1)){const nr=nightRule(d);if(!nr||!nr.on)continue;const list=dayList(kid,d);if(!list.length)continue;
+   const miss=list.filter(it=>!allR.some(r=>r.date===d&&r.sid===it.sid));if(!miss.length)continue;
+   const g=Math.min(Math.max(0,num(nr.gold,10)),Math.max(0,c.gold));c.gold-=g;c.night.push({date:d,gold:g,miss:miss.length,brace:miss.some(it=>it.t==='brace')})}}
  c.pet={};for(const p of ['ko','en']){const fed=sum(S.feeds.filter(f=>f.kid===kid.id&&f.pet===p),f=>num(f.n)),abs=Math.min(fed,c.car[p]),eff=Math.max(0,abs-num(kid.pets&&kid.pets[p]&&kid.pets[p].base));const L=PET_ST.length;let st=1,acc=0;while(st<L&&eff>=acc+PET_ST[st-1][1]){acc+=PET_ST[st-1][1];st++}c.pet[p]={fed,abs,avail:Math.max(0,c.car[p]-fed),stage:st,into:eff-acc,need:st<L?PET_ST[st-1][1]:0}}
  c.nestN=(kid.nest||[]).length;c.petBest=Math.max(c.pet.ko.stage,c.pet.en.stage,...(kid.nest||[]).map(n=>num(n.stage)));
  c.owned=new Set(ITEMS.filter(i=>i.src==='lv'&&i.lv<=c.level).map(i=>i.id));S.buys.filter(b=>b.kid===kid.id).forEach(b=>c.owned.add(b.item));opens.forEach(o=>{if(o.item)c.owned.add(o.item)});
@@ -1291,7 +1300,7 @@ const needApproval=kid=>kid.approval==='on'?true:kid.approval==='off'?false:!!S.
 function mkRec(kid,o,by){const r=Object.assign({id:uid(),kid:kid.id,qty:1,date:today(),at:new Date().toISOString(),u:{},pet:'',st:(by==='kid'&&needApproval(kid))?'pending':'ok',by},o);r.u=Object.assign({},r.u);r.u.lp=ML(r.u.lp);r.u.gold=MG(r.u.gold);return setTotals(r)}
 function itemRec(kid,it,date,by){
  if(it.hw){const h=(S.hw||[]).find(x=>x.id===it.hw);return h?hwRecMk(kid,h,date,by):null}
- if(it.t){const t=taskOf(it.t);return mkRec(kid,{sid:it.sid,t:t.id,qty:it.q,date,name:`${t.name} ${amtTxt(t,it.q)}`,u:{lp:t.lp,gold:t.gold,car:t.car,min:tMin(t)},pet:t.pet||''},by)}
+ if(it.t){const t=taskOf(it.t);const r=mkRec(kid,{sid:it.sid,t:t.id,qty:it.q,date,name:t.id==='brace'?'🦷 교정기 끼기':`${t.name} ${amtTxt(t,it.q)}`,u:{lp:t.lp,gold:t.gold,car:t.car,min:tMin(t)},pet:t.pet||''},by);if(t.id==='brace')r.st='ok';return r}
  const c=courseOf(it.c),cs=courseState(c);const i=it.cidx!=null&&!cs.done.has(it.cidx)?it.cidx:(cs.order.length?cs.order[0]:-1);const st=cs.seq[i];if(i<0||!st)return null;
  return mkRec(kid,{sid:it.sid,c:c.id,cidx:i,date,name:stepName(c,st),u:{lp:c.stepLP,gold:c.stepGold}},by);
 }
@@ -1311,7 +1320,17 @@ function render(){
  app.innerHTML=vHud(kid,c)+`<main>${V(kid,c)}</main>`+vNav();
  if(UI.parent)renderParent();
  rememberUI();
+ nightShow(kid,c);
 }
+/* 아침에 한 번: 지난밤 그림자 몬스터가 다녀간 소식 */
+let nightBusy=false;
+async function nightShow(kid,c){if(nightBusy||UI.parent||UI.busy||!c.night||!c.night.length)return;const key='kfw_nightSeen_'+kid.id;let seen='';try{seen=localStorage.getItem(key)||''}catch(e){}
+ const nw=c.night.filter(x=>x.date>seen&&x.date>=addDays(today(),-3));if(!nw.length)return;nightBusy=true;
+ try{localStorage.setItem(key,nw[nw.length-1].date)}catch(e){}
+ const g=sum(nw,x=>x.gold),br=nw.some(x=>x.brace);const m=MONS.filter(x=>x.tier===3)[0]||MONS[0];
+ await sleep(400);snd('hit');
+ await fx(`<div class="art" style="filter:grayscale(.7) brightness(.7) hue-rotate(220deg)">${monArt(m,5)}</div><h2>밤사이 그림자 몬스터가 다녀갔어요</h2><p>${nw.length>1?`${nw.length}일 밤 동안 `:''}할 일이 남아 있어서${br?' (교정기도 안 끼고)':''}<br>${g?`<b style="color:#ffd34d">골드 ${g}개</b>를 가져갔어요.`:'골드를 찾다가 없어서 빈손으로 돌아갔어요.'}</p><p class="note">오늘 할 일을 다 하면 오늘 밤은 지킬 수 있어요!</p>`,{ok:'오늘은 지킬게요!'});
+ nightBusy=false;render()}
 function vWelcome(){return `<div class="wrap" style="max-width:560px;margin:0 auto;padding-top:7vh"><div class="panel" style="text-align:center;display:grid;gap:12px;justify-items:center">
  <div style="width:min(55vw,200px)">${monArt(MONS[20],12)}</div>
  <h1 class="disp" style="font-size:34px;color:#ffe39a">키즈 판타지 월드</h1>
@@ -1405,6 +1424,7 @@ function vAdv(kid,c){
  s+=`</section><div class="wrap">`;
  s+=heartCard(kid);
  s+=vToday(kid);
+ {const nr=nightRule(t);if(nr&&nr.on&&n){const h=new Date().getHours();if(left&&h>=16)s+=`<div class="panel nightw" style="margin-bottom:10px">🌙 <b>오늘 밤 그림자 몬스터가 와요!</b><br>할 일 ${left}개를 다 끝내야 골드 ${num(nr.gold,10)}개를 지킬 수 있어요.${list.some(i=>i.t==='brace'&&!i.done)?'<br><small>자기 전에 🦷 교정기 끼기도 꼭 눌러요.</small>':''}</div>`;else if(!left)s+=`<div class="panel nightok" style="margin-bottom:10px">🛡 오늘 밤은 안전해요! 그림자 몬스터가 못 들어와요.</div>`}}
  if(c.pending.length)s+=`<div class="panel note" style="margin-bottom:10px">부모님 확인을 기다리는 공격 ${c.pending.length}개 · 확인되면 보상이 들어와요</div>`;
  if(!n)s+=`<div class="panel empty">오늘 시간표에 할 일이 없어요.<br>아래 '추가 퀘스트'로 하고 싶은 공부를 해도 보상을 받아요!</div>`;
  s+=list.map(it=>advCard(kid,c,it,mlv)).join('');
@@ -2998,7 +3018,7 @@ function shrinkPhoto(file){return new Promise((res,rej)=>{const url=URL.createOb
 
 /* --- 설정 --- */
 function pSet(){const st=S.settings,rw=st.rw;
- return `${window.KFW_APP?`<div class="card"><h3>가족 계정</h3><p class="sub">${esc(window.KFW_email?window.KFW_email():'')} 으로 로그인되어 있어요. 아이 폰과 부모님 폰 모두 이 계정으로 로그인하면 기록이 함께 저장돼요.</p><button class="btn sm g" data-act="kfwOut" style="margin-top:8px">로그아웃</button></div>`:''}<div class="card"><h3>기본</h3><div class="lst">
+ return nightCard()+`${window.KFW_APP?`<div class="card"><h3>가족 계정</h3><p class="sub">${esc(window.KFW_email?window.KFW_email():'')} 으로 로그인되어 있어요. 아이 폰과 부모님 폰 모두 이 계정으로 로그인하면 기록이 함께 저장돼요.</p><button class="btn sm g" data-act="kfwOut" style="margin-top:8px">로그아웃</button></div>`:''}<div class="card"><h3>기본</h3><div class="lst">
  <div class="li"><span class="t"><b>가족 이름</b><small>운영자 화면에만 보여요</small></span><input data-act="famName" value="${esc(S.famName||'')}" maxlength="12" style="width:140px"></div>
  <label class="li"><input type="checkbox" data-act="sBool" data-f="sound" ${st.sound?'checked':''}><span class="t">효과음</span></label>
  <label class="li"><input type="checkbox" data-act="sBool" data-f="big" ${st.big?'checked':''}><span class="t">큰 글씨</span></label>
@@ -3047,6 +3067,18 @@ A.startNew=async d=>{UI.busy=true;await wipeOld();S=defState(d.v==='1');migrate(
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.tagName==='SELECT'||(el.tagName==='INPUT'&&el.type!=='button'))return;const f=A[el.dataset.act];if(f){if(el.tagName!=='SUMMARY')e.preventDefault();Promise.resolve(f(el.dataset,el,e)).catch(err=>{console.error(err);UI.busy=false;toast('문제가 생겼어요. 다시 시도해 주세요.')})}});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-act]');if(!el||!/SELECT|INPUT/.test(el.tagName))return;const f=A[el.dataset.act];if(f)Promise.resolve(f(el.dataset,el,e)).catch(err=>console.error(err))});
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(pendingRender&&!UI.busy&&!document.querySelector('#layer .ov')){const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))render()}},300)});
+/* 🌙 밤 몬스터 설정 (바꾼 날부터 앞으로만) */
+function nightCard(){const nr=nightRule(today())||{on:false,gold:10,brace:true};
+ const hist=S.kids.map(k=>{const c=compute(k);const l=(c.night||[]).slice(-5).reverse();return l.length?`<p class="note"><b>${esc(k.name)}</b> 최근: ${l.map(x=>`${x.date.slice(5).replace('-','/')} −${x.gold}G${x.brace?'🦷':''}`).join(' · ')}</p>`:''}).join('');
+ return `<div class="card"><h3>🌙 밤 몬스터</h3><p class="sub">그날 할 일이 남았거나 교정기를 안 끼면, 밤에 그림자 몬스터가 와서 골드를 가져가요. 가진 골드보다 많이는 안 가져가고, 설정은 오늘 밤부터 적용돼요(지난날은 그대로).</p>
+ <label class="li"><input type="checkbox" id="nt_on" ${nr.on?'checked':''}><span class="t">밤 몬스터 켜기</span></label>
+ <label class="li"><input type="checkbox" id="nt_br" ${nr.brace!==false?'checked':''}><span class="t">🦷 교정기 끼기<small>매일 할 일에 자동으로 들어가요. 아이가 자기 전에 직접 눌러요(부모 확인 없음).</small></span></label>
+ <div class="li"><span class="t"><b>가져가는 골드</b><small>하루 밤에</small></span><input id="nt_g" type="number" min="1" max="200" value="${num(nr.gold,10)}" style="width:80px"></div>
+ <button class="btn sm" data-act="ntSave">저장</button>${hist}</div>`}
+A.ntSave=()=>{const on=document.getElementById('nt_on').checked,brace=document.getElementById('nt_br').checked,gold=Math.max(1,Math.min(200,Math.round(num(document.getElementById('nt_g').value,10))));
+ S.night=S.night||{hist:[]};S.night.hist=(S.night.hist||[]).filter(x=>x.from!==today());S.night.hist.push({from:today(),on,gold,brace});
+ toast(on?`저장했어요. 오늘 밤부터 할 일이 남으면 ${gold}골드를 가져가요.`:'밤 몬스터를 껐어요.');pRefresh()};
+
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();if(!UI.busy&&!UI.parent)render()}},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==lastDay){lastDay=today();render()}if(document.hidden&&dirty.size)flush()});
 render();initStore();
