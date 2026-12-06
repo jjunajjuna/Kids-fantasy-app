@@ -2547,7 +2547,7 @@ function shRows(){const out=[];const kids=S.kids||[];
  const kn=Object.fromEntries(kids.map(k=>[k.id,k.name||'']));const CAT={eng:'영어 학습',kor:'국어',math:'수학'};
  for(const r of allRecs().slice().sort((a,b)=>a.date.localeCompare(b.date))){if(!(r.kid in kn)||r.st==='pending'||!r.date)continue;let t=null,elem='etc',title=r.name||'',mins=num(r.mins);
   if(r.t){t=taskOf(r.t);if(!t)continue;if(r.rk||rkOf(t))continue;elem=t.elem||'etc';title=t.name||title;if(!mins)mins=isTime(t)?Math.round(num(r.qty,1)*num(t.amt,1)):num(r.min)}
-  else if(r.c){const c=courseOf(r.c);elem=(c&&c.elem)||'math';title=(c&&c.name)||title}
+  else if(r.c){const c=courseOf(r.c);title=r.name||(c&&c.name)||title;const sj=courseSubj(c,r);const tx=title+' '+((c&&c.name)||'');elem=sj==='math'?'math':/영어|english|phonics|파닉스|grammar|vocab|reading|ixl|language|wonders|bricks|리딩|문법/i.test(tx)?'eng':/독해|국어|어휘|맞춤법|비문학|문해|한자/.test(tx)?'kor':sj==='wise'?'etc':'etc';if(c&&c.subj==='math')elem='math'}
   else if(r.hw){elem='etc'}else continue;const mon=r.date.slice(0,7);
   out.push([String(r.id||r.date)+'#s',r.date,mon,String(syStart(r.date)),kn[r.kid],CAT[elem]||'기타',title,'','','',mins||'',(ELEM[elem]||ELEM.etc).n,r.by==='kid'?'아이':'부모'])}
  return out}
@@ -2677,23 +2677,34 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='bdbQ'){UI.bdbQ
 const FR0='2026-12-04';
 const FR_WRITE=/일기|독서\s*노트|독후|받아\s*쓰기|글쓰기|쓰기|라이팅|writing|journal|diary/i;
 const FR={
- math:{n:'별빛 여우',food:'별사탕',ico:'🍬',dn:'별이',col:'#ff9f43',how:'수학 문제집 · 연산 · 수학 숙제를 하면 별사탕이 생겨요',
+ math:{n:'별빛 여우',food:'별사탕',ico:'🍬',dn:'별이',col:'#ff9f43',how:'수학 문제집 · 연산 · 수학 숙제, 기타 문제집을 하면 별사탕이 생겨요',
   ST:[['별빛 알',2],['아기 여우',4],['꼬리 둘 여우',6],['꼬리 셋 여우',8],['꼬리 넷 여우',10],['꼬리 다섯 여우',12],['꼬리 여섯 여우',15],['꼬리 일곱 여우',18],['꼬리 여덟 여우',22],['아홉 꼬리 별여우',0]]},
- write:{n:'깃털 부엉이',food:'잉크 방울',ico:'💧',dn:'부엉박사',col:'#a1795f',how:'일기 · 독서노트 · 받아쓰기 · 라이팅을 하면 잉크 방울이 생겨요',
+ write:{n:'깃털 부엉이',food:'잉크 방울',ico:'💧',dn:'부엉박사',col:'#a1795f',how:'일기 · 독서노트 · 글쓰기, 독해 · 국어 · 과학 · 사회 · 영어 문제집과 학습을 하면 잉크 방울이 생겨요',
   ST:[['둥지 속 알',2],['솜털 아기 부엉이',3],['동그란 눈 부엉이',4],['어린 부엉이',5],['안경 쓴 부엉이',6],['깃펜 부엉이',8],['책 읽는 부엉이',10],['학사모 부엉이',12],['지혜의 부엉이',15],['별빛 현자 부엉이',0]]},
  habit:{n:'정원 요정',food:'물방울',ico:'💦',dn:'새싹이',col:'#5fcf7f',how:'양치 · 정리 · 운동처럼 습관 퀘스트를 하면 물방울이 생겨요',
   ST:[['씨앗',2],['새싹',4],['떡잎',6],['꽃봉오리',8],['첫 꽃과 요정',10],['꽃밭',12],['날개 요정',15],['작은 나무',18],['꽃나무 정원',22],['요정 여왕의 정원',0]]}
 };
 const FR_KEYS=['math','write','habit'];
+/* 12/6부터: 문제집·학습을 과목으로 나눠요. 독해·국어·과학·사회·영어 → 부엉이, 수학·기타 → 여우 (그 전 기록은 예전 규칙 그대로) */
+const FR1='2026-12-06';
+const SUBJ={math:'수학',wise:'국어·독해·과학·영어',etc:'기타'};
+const RX_MATH=/수학|연산|최상위|기본유형|디딤돌|쎈|기탄|팩토|사고력|소마|원리|구구|math/i,RX_WISE=/독해|국어|어휘|맞춤법|비문학|문해|한자|과학|사회|역사|탐구|영어|english|phonics|파닉스|grammar|vocab|reading|ixl|language|wonders|bricks|리딩|문법/i;
+const guessSubj=s=>RX_MATH.test(s)?'math':RX_WISE.test(s)?'wise':'etc';
+function courseSubj(c,r){if(c&&c.subj&&c.subj!=='auto')return c.subj;let bn=c&&!r?c.books.map(b=>b.name).join(' '):'';if(c&&r){const st=courseSeq(c)[num(r.cidx)];const b=st&&c.books.find(x=>x.id===st.b);bn=b?b.name:''}const g=guessSubj(bn);return g!=='etc'?g:guessSubj((c&&c.name)||'')}
 // 모습 10가지를 2단계씩 → 20단계. 짝수 단계는 같은 모습이 더 커지고 반짝여요.
 const FR_NEED={math:[4,6,8,10,12,16,20,24,28,32,36,42,48,54,60,68,76,84,92],write:[2,3,4,5,6,8,10,12,14,16,18,21,24,27,30,34,38,42,46],habit:[4,6,8,10,12,16,20,24,28,32,36,42,48,54,60,68,76,84,92]};
 for(const k of ['math','write','habit']){const F=FR[k],base=F.ST.map(x=>x[0]),ST=[];base.forEach((n,i)=>{ST.push([n,0]);ST.push([(i===0?'반짝이는 ':'빛나는 ')+n,0])});ST.forEach((x,i)=>x[1]=FR_NEED[k][i]||0);F.ST=ST}
 const frForm=st=>Math.ceil(st/2);
 function frFoods(kid){const f={math:0,write:0,habit:0},today0=today();
  for(const r of allRecs()){if(r.kid!==kid.id||r.st==='pending'||!r.date||r.date<FR0||r.date>today0)continue;
-  if(r.t){const t=taskOf(r.t);if(!t)continue;const nm=(t.name||'')+' '+(t.alias||'');if(t.elem==='math')f.math++;if(t.elem==='habit')f.habit++;if(FR_WRITE.test(nm))f.write++}
-  else if(r.c){const c=courseOf(r.c);if(((c&&c.elem)||'math')==='math')f.math++}
-  else if(r.hw){const h=(S.hw||[]).find(x=>x.id===r.hw),tx=h?h.text||'':r.name||'';if(/수학|연산|math/i.test(tx))f.math++;if(FR_WRITE.test(tx))f.write++}}
+  const nw=r.date>=FR1;
+  if(r.t){const t=taskOf(r.t);if(!t)continue;const nm=(t.name||'')+' '+(t.alias||'');if(t.elem==='math')f.math++;if(t.elem==='habit')f.habit++;
+   if(FR_WRITE.test(nm))f.write++;
+   else if(nw&&!r.rk&&!rkOf(t)){if(t.elem==='eng'||t.elem==='kor'||t.elem==='read')f.write++;else if(t.elem==='etc')f.math++}}
+  else if(r.c){const c=courseOf(r.c);if(!nw){if(((c&&c.elem)||'math')==='math')f.math++}else{const sj=courseSubj(c,r);if(sj==='wise')f.write++;else f.math++}}
+  else if(r.hw){const h=(S.hw||[]).find(x=>x.id===r.hw),tx=h?h.text||'':r.name||'';
+   if(!nw){if(/수학|연산|math/i.test(tx))f.math++;if(FR_WRITE.test(tx))f.write++}
+   else if(FR_WRITE.test(tx)||guessSubj(tx)==='wise')f.write++;else f.math++}}
  return f}
 function frState(kid){const f=frFoods(kid),o={};for(const k of FR_KEYS){const ST=FR[k].ST,L=ST.length;let st=1,acc=0;while(st<L&&f[k]>=acc+ST[st-1][1]){acc+=ST[st-1][1];st++}o[k]={food:f[k],stage:st,into:f[k]-acc,need:st<L?ST[st-1][1]:0}}return o}
 const frInfo=(kid,k)=>{kid.fr=kid.fr||{};return kid.fr[k]||{name:FR[k].dn}};
@@ -2907,7 +2918,7 @@ function pCourse(){const kid=pKid();
  const cs=S.courses.filter(c=>c.kid===kid.id);
  return `<div class="card">${kidPills()}<h3 style="margin-top:6px">진도 코스</h3><p class="sub">문제집 한두 권과 단원 안에서 풀 순서를 한 번 정해 두면, 시간표의 "코스 1단계"가 매번 알아서 다음 진도로 넘어가요. 날짜를 하나하나 넣을 필요가 없어요.</p><div class="lst" style="margin-top:10px">${cs.map(c=>{const seq=courseSeq(c),dn=courseDone(c),ni=courseNext(c),nx=ni>=0?seq[ni]:null;return `<div class="li"><div class="t"><b>${esc(c.name)}</b><small>${c.books.map(b=>esc(b.name)).join(' + ')} · ${dn}/${seq.length}단계 · 다음: ${nx?esc(stepName(c,nx)):'완주'}</small><div class="bar" style="margin-top:6px;background:#eee"><i style="width:${seq.length?dn/seq.length*100:0}%"></i></div></div><button class="btn sm g" data-act="pcEdit" data-v="${c.id}">수정</button></div>${ccTable(c)}`}).join('')||'<p class="sub">아직 코스가 없어요.</p>'}</div><button class="btn" style="margin-top:10px" data-act="pcEdit" data-v="new">새 진도 코스</button></div>`}
 function pCourseEdit(kid){const c=UI.pc;const seq=courseSeq(c);const bossOpts=b=>Object.entries(BOSS).map(([k,v])=>`<option value="${k}" ${b.boss===k?'selected':''}>${v.name}</option>`).join('');
- return `<div class="card" style="border:2px solid #8b5cf6"><h3>${c.isNew?'새 진도 코스':'진도 코스 수정'}</h3><div class="fl"><label>코스 이름<input data-act="pcF" data-f="name" value="${esc(c.name)}" maxlength="20"></label></div>
+ return `<div class="card" style="border:2px solid #8b5cf6"><h3>${c.isNew?'새 진도 코스':'진도 코스 수정'}</h3><div class="fl"><label>코스 이름<input data-act="pcF" data-f="name" value="${esc(c.name)}" maxlength="20"></label><label>과목 <span class="sub">(동물 친구 연결)</span><select data-act="pcF" data-f="subj"><option value="auto" ${!c.subj||c.subj==='auto'?'selected':''}>자동 (문제집 이름으로) — 지금: ${SUBJ[courseSubj(c,null)]}</option><option value="math" ${c.subj==='math'?'selected':''}>수학 → 🦊 여우</option><option value="wise" ${c.subj==='wise'?'selected':''}>국어·독해·과학·영어 → 🦉 부엉이</option><option value="etc" ${c.subj==='etc'?'selected':''}>기타 → 🦊 여우</option></select></label></div>
  <p style="margin:12px 0 4px"><b>문제집</b> <span class="sub">(최대 3권, 권마다 보스가 생겨요)</span></p><div class="lst">${c.books.map((b,i)=>`<div class="li"><input list="wbp" data-act="pcB" data-i="${i}" data-f="name" value="${esc(b.name)}" placeholder="예: 최상위수학 1-2" style="flex:2;min-width:160px"><label class="sub" style="display:grid">단원 수<input type="number" min="1" max="30" data-act="pcB" data-i="${i}" data-f="units" value="${b.units}" style="width:80px"></label><select data-act="pcB" data-i="${i}" data-f="boss" style="width:auto" aria-label="보스">${bossOpts(b)}</select>${c.books.length>1?`<button class="btn mini g" data-act="pcBDel" data-i="${i}">삭제</button>`:''}</div>`).join('')}</div><datalist id="wbp">${WB_PRESET.map(p=>`<option value="${p}">`).join('')}</datalist>${c.books.length<3?'<button class="btn sm g" style="margin-top:6px" data-act="pcBAdd">문제집 추가</button>':''}
  <p style="margin:14px 0 4px"><b>한 단원 안에서 푸는 순서</b></p><div class="lst">${c.steps.map((st,i)=>`<div class="li"><b style="width:20px">${i+1}</b><select data-act="pcS" data-i="${i}" data-f="b" style="flex:1;min-width:120px">${c.books.map(b=>`<option value="${b.id}" ${st.b===b.id?'selected':''}>${esc(b.name||'(이름 없음)')}</option>`).join('')}</select><input data-act="pcS" data-i="${i}" data-f="l" value="${esc(st.l)}" placeholder="예: STEP 1, 개념" maxlength="30" style="flex:1;min-width:120px"><label class="sub" style="display:grid">한 번에<input type="number" min="0" max="99" data-act="pcS" data-i="${i}" data-f="chunk" value="${num(st.chunk)||''}" placeholder="통째로" style="width:84px"></label><button class="btn mini g" data-act="pcSMove" data-i="${i}" data-d="-1" aria-label="위로">↑</button><button class="btn mini g" data-act="pcSMove" data-i="${i}" data-d="1" aria-label="아래로">↓</button><button class="btn mini g" data-act="pcSDel" data-i="${i}">삭제</button></div>`).join('')||'<p class="sub">단계를 추가해 주세요.</p>'}</div><div class="row" style="margin-top:6px"><button class="btn sm g" data-act="pcSAdd">단계 추가</button>${c.books.length>1?'<button class="btn sm g" data-act="pcEx">예시: 기본 2단계 → 심화 3단계</button>':''}</div>
  ${pgTable(c)}
@@ -2920,7 +2931,7 @@ function pCourseEdit(kid){const c=UI.pc;const seq=courseSeq(c);const bossOpts=b=
 A.pcEdit=d=>{const kid=pKid();if(d.v==='new'){const b1={id:uid(),name:'',units:6,boss:'forest'};UI.pc={isNew:1,id:uid(),kid:kid.id,name:'수학 진도',books:[b1],steps:[{id:uid(),b:b1.id,l:'단원 풀기'}],uFrom:1,uTo:6,start:0,stepLP:20,stepGold:8,unitLP:30,unitGold:10,bookLP:200,bookGold:100,wds:[1,2,3,4,5]}}else{UI.pc=clone(courseOf(d.v));UI.pc.steps.forEach((s,k)=>{s.id=s.id||'i'+k})}renderParent(true)};
 A.pcCancel=()=>{UI.pc=null;renderParent()};
 const soft=el=>el.tagName==='INPUT'&&el.type!=='checkbox';
-A.pcF=(d,el)=>{let v=el.value;if(!['name'].includes(d.f))v=Math.max(0,Math.round(num(v)));UI.pc[d.f]=v;if(!soft(el)||['uFrom','uTo'].includes(d.f))renderParent()};
+A.pcF=(d,el)=>{let v=el.value;if(!['name','subj'].includes(d.f))v=Math.max(0,Math.round(num(v)));UI.pc[d.f]=v;if(!soft(el)||['uFrom','uTo'].includes(d.f))renderParent()};
 A.pcB=(d,el)=>{const b=UI.pc.books[+d.i];b[d.f]=d.f==='units'?clamp(Math.round(num(el.value,1)),1,30):el.value;if(d.f==='name'){document.querySelectorAll('.par option[value="'+b.id+'"]').forEach(o=>o.textContent=el.value||'(이름 없음)');return}if(!soft(el)||d.f==='units')renderParent()};
 A.pcBAdd=()=>{UI.pc.books.push({id:uid(),name:'',units:6,boss:['lava','ice','thunder'][UI.pc.books.length%3]});renderParent()};
 A.pcBDel=d=>{const b=UI.pc.books.splice(+d.i,1)[0];UI.pc.steps=UI.pc.steps.filter(s=>s.b!==b.id);renderParent()};
