@@ -179,6 +179,12 @@ nav.bot button.on svg{filter:drop-shadow(0 0 6px #f6c453aa)}
 .par .tabs{padding:10px 12px;background:#efe4cf;position:sticky;top:64px;z-index:4}
 .par .tabs button{background:#fff;color:#4b3a63;border-color:#d9c9a3}
 .par .tabs button.on{background:#3a2770;color:#fff;border-color:#3a2770}
+.par .tabs.pg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 10px 6px;overflow:visible}
+.par .tabs.pg button{padding:8px 4px;font-size:15px;font-family:Jua;position:relative;min-height:44px}
+.par .tabs.psub{top:122px;padding:6px 10px 8px;background:#f6eedd;border-bottom:1px solid #e3d5b5}
+.par .tabs.psub button{min-height:34px;padding:5px 12px;font-size:14px}
+.par .tabs.psub button.on{background:#f6c453;color:#3b2300;border-color:#e0a92a}
+.pbadge{position:absolute;top:-4px;right:-2px;background:#e5484d;color:#fff;font-style:normal;font-size:11px;border-radius:99px;padding:1px 6px;font-family:system-ui}
 .par .wrap{max-width:900px;margin:0 auto}
 .card{background:#fff;border:1px solid #e5d8bb;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 6px #6b4e1a14}
 .card h3{font-size:19px;margin-bottom:8px;color:#3a2770}
@@ -2809,6 +2815,10 @@ A.openParent=async()=>{
  else{const p=await pinPad('부모 PIN 입력');if(p===null)return;if(p!==S.settings.pin){toast('PIN이 맞지 않아요.');return}}
  UI.parent=true;UI.pdate=today();render()};
 A.closeParent=()=>{UI.parent=false;UI.pc=null;UI.pt=null;UI.pk=null;render()};
+/* 부모 화면: 탭 16개를 4묶음으로 */
+const PGROUPS=[['today','📋 오늘',['check','heart']],['plan','🗓 계획',['routine','course','acad','tasks','grade']],['rec','📊 기록',['report','read','log','wrong']],['setg','⚙️ 설정',['kids','money','reward','set','admin']]];
+const pGroupOf=k=>(PGROUPS.find(g=>g[2].includes(k))||PGROUPS[0])[0];
+A.pgrp=d=>{const g=PGROUPS.find(x=>x[0]===d.v);if(!g)return;UI.pgLast=UI.pgLast||{};UI.pgLast[pGroupOf(UI.ptab)]=UI.ptab;const k=UI.pgLast[d.v]||g[2][0];A.ptab({v:k})};
 A.ptab=d=>{UI.ptab=d.v;if(d.v==='report')UI.rpw=wdOf(today())===1||wdOf(today())===2?mondayOf(addDays(today(),-7)):mondayOf(today());UI.ac=null;UI.ci=null;UI.pc=null;UI.pt=null;UI.pk=null;UI.nl=null;renderParent(true)};
 const pKid=()=>{let k=S.kids.find(k=>k.id===UI.pkid);if(!k){k=S.kids.find(k=>k.id===UI.kid)||S.kids[0];if(k)UI.pkid=k.id}return k};
 const kidPills=()=>S.kids.length>1?`<div class="kpills">${S.kids.map(k=>`<button class="${k.id===UI.pkid?'on':''}" data-act="pkid" data-v="${k.id}">${esc(k.name)}</button>`).join('')}</div>`:'';
@@ -2819,11 +2829,15 @@ function renderParent(top){
  let el=$('.par');const y=el&&!top?el.scrollTop:0;
  if(!el){el=document.createElement('div');el.className='par';$('#app').appendChild(el)}
  pKid();
- const T=[['check','오늘 체크'],['report','주간 리포트'],['read','독서 기록'],['acad','학원·일정'],['routine','시간표'],['course','진도 코스'],['grade','학년 지도'],['wrong','오답 노트'],['money','용돈'],['reward','보상 쿠폰'],['heart','마음 한마디'],['tasks','할 일 목록'],['log','기록·통계'],['kids','아이'],['set','설정']];
+ const T=[['check','오늘 체크'],['report','주간 리포트'],['read','독서 기록'],['acad','학원·일정'],['routine','시간표'],['course','진도 코스'],['grade','학년 지도'],['wrong','오답 노트'],['money','용돈'],['reward','보상 쿠폰'],['heart','마음 한마디'],['tasks','할 일 목록'],['log','기록·통계'],['kids','아이'],['set','앱 설정']];
  if(IS_OWNER)T.push(['admin','관리자']);
+ const grp=pGroupOf(UI.ptab),G=PGROUPS.map(g=>g.concat([g[2].filter(k=>T.some(t=>t[0]===k))]));
  const P={read:pRead,check:pCheck,report:pReport,admin:pAdmin,acad:pAcad,routine:pRoutine,course:pCourse,grade:pGrade,wrong:pWrong,weekly:pWeekly,reward:pReward,money:pMoney,heart:pHeart,items:pItems,tasks:pTasks,log:pLog,kids:pKids,set:pSet}[UI.ptab]||pCheck;
  const pend=allRecs().filter(r=>r.st==='pending').length;
- el.innerHTML=`<div class="ph"><h1 class="disp">부모 관리</h1><span class="sub" style="color:#d8ccff">${mode==='db'?'계정에 저장 중':'이 기기에만 저장 중'}${planInfo().label?' · '+planInfo().label:''}</span><button class="btn sm" data-act="closeParent">아이 화면</button></div><div class="tabs">${T.map(([k,n])=>`<button class="${UI.ptab===k?'on':''}" data-act="ptab" data-v="${k}">${n}${k==='check'&&pend?' ('+pend+')':''}${k==='money'&&mPendN()?' ('+mPendN()+')':''}${k==='reward'&&S.coupons.some(x=>!x.used)?' ('+S.coupons.filter(x=>!x.used).length+')':''}</button>`).join('')}</div><div class="wrap">${UI.ptab==='check'?noticeBar():''}${PAID_TABS[UI.ptab]&&!planInfo().paid?lockCard(PAID_TABS[UI.ptab]):S.kids.length||UI.ptab==='kids'||UI.ptab==='set'||UI.ptab==='admin'?P():'<div class="card">아이를 먼저 추가해 주세요.</div>'}</div>`;
+ el.innerHTML=`<div class="ph"><h1 class="disp">부모 관리</h1><span class="sub" style="color:#d8ccff">${mode==='db'?'계정에 저장 중':'이 기기에만 저장 중'}${planInfo().label?' · '+planInfo().label:''}</span><button class="btn sm" data-act="closeParent">아이 화면</button></div>${(()=>{const badge=k=>k==='check'?pend:k==='money'?mPendN():k==='reward'?S.coupons.filter(x=>!x.used).length:0;
+  const top=`<div class="tabs pg">${G.map(([g,n,,ks])=>{const b=ks.reduce((a,k)=>a+badge(k),0);return `<button class="${grp===g?'on':''}" data-act="pgrp" data-v="${g}">${n}${b?`<i class="pbadge">${b}</i>`:''}</button>`}).join('')}</div>`;
+  const ks=(G.find(x=>x[0]===grp)||G[0])[3];
+  return top+`<div class="tabs psub">${ks.map(k=>{const n=(T.find(t=>t[0]===k)||[k,k])[1],b=badge(k);return `<button class="${UI.ptab===k?'on':''}" data-act="ptab" data-v="${k}">${n}${b?' ('+b+')':''}</button>`}).join('')}</div>`})()}<div class="wrap">${UI.ptab==='check'?noticeBar():''}${PAID_TABS[UI.ptab]&&!planInfo().paid?lockCard(PAID_TABS[UI.ptab]):S.kids.length||UI.ptab==='kids'||UI.ptab==='set'||UI.ptab==='admin'?P():'<div class="card">아이를 먼저 추가해 주세요.</div>'}</div>`;
  el.scrollTop=y;
 }
 const slotLabel=s=>{if(s.w)return `오답 다시 풀기 ${num(s.n,3)}문제`;if(s.c){const c=courseOf(s.c);return c?`${c.name} ${num(s.n,1)}단계`:'(삭제된 코스)'}const t=taskOf(s.t);return t?`${t.name} ${amtTxt(t,s.q)}`:'(삭제된 할 일)'};
