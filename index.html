@@ -783,16 +783,27 @@ function dayList(kid,ds){
   if(s.c){const c=courseOf(s.c);if(!c)continue;for(let k=0;k<Math.max(1,num(s.n,1));k++)out.push({sid:s.id+'#'+k,slot:s,c:c.id,extra:s.extra})}
   else{const t=taskOf(s.t);if(t)out.push({sid:s.id,slot:s,t:t.id,q:num(s.q,1),extra:s.extra})}
  }
+ if(ds===today()&&!isRest(ds)){const cids=[...new Set(out.filter(i=>i.c).map(i=>i.c).concat(Object.values(kid.routine||{}).flat().filter(s=>s&&s.c).map(s=>s.c)))];
+  for(const cid of cids){const c=courseOf(cid);if(!c)continue;let n=backlog(kid,cid,ds);if(!n)continue;
+   const left=courseState(c).order.length-out.filter(i=>i.c===cid&&!allRecs().some(r=>r.kid===kid.id&&r.date===ds&&r.sid===i.sid)).length;n=Math.min(n,BK_MAX,Math.max(0,left));
+   for(let k=0;k<n;k++)out.push({sid:'bk_'+cid+'#'+k,slot:{id:'bk_'+cid},c:cid,back:1})}}
  out.push(...hwItems(kid,ds));
  const nr=nightRule(ds);if(nr&&nr.on&&nr.brace)out.push({sid:'brace',slot:{id:'brace'},t:'brace',q:1});
  return out;
 }
+/* 밀린 진도: 켠 날부터 어제까지 계획된 진도 수 − 그동안 한 진도 수만큼 오늘 더 띄워요(앞으로만, 하루 최대 BK_MAX) */
+const BK0='2026-12-06',BK_MAX=6;
+const bkRule=()=>S.catchup||{on:true,from:BK0};
+function backlog(kid,cid,ds){const cu=bkRule();if(!cu.on)return 0;const from=cu.from||BK0;if(from>=ds)return 0;
+ let plan=0;for(let d=from;d<ds;d=addDays(d,1))plan+=dayList(kid,d).filter(i=>i.c===cid).length;
+ const done=allRecs().filter(r=>r.kid===kid.id&&r.c===cid&&r.date>=from&&r.date<ds).length;return Math.max(0,plan-done)}
 function dayState(kid,ds){
  const list=dayList(kid,ds),rs=allRecs().filter(r=>r.kid===kid.id&&r.date===ds);
  for(const it of list){it.rec=rs.find(r=>r.sid===it.sid)||null;it.done=!!it.rec;it.ok=it.rec&&it.rec.st!=='pending'}
  const csm={};for(const it of list.filter(i=>i.c)){const c=courseOf(it.c);const cs=csm[c.id]=csm[c.id]||Object.assign(courseState(c),{k:0});if(it.rec){it.step=cs.seq[it.rec.cidx];it.label=it.rec.name}else{it.cidx=cs.order[cs.k++];it.step=it.cidx==null?null:cs.seq[it.cidx];it.label=stepName(c,it.step);it.unitEnd=it.step&&unitEnds(cs,it.cidx)}}
  const usedW=new Set(rs.filter(r=>r.wr).flatMap(r=>[...(r.wr.ok||[]),...(r.wr.bad||[])]));const ow=openWrongs(kid).filter(w=>!usedW.has(w.id));
  for(const it of list.filter(i=>i.w)){if(it.rec){it.label=it.rec.name;continue}it.wids=ow.splice(0,it.n).map(w=>w.id);const ws=it.wids.map(id=>S.wrongs.find(w=>w.id===id));it.label=ws.length?`오답 다시 풀기 · ${ws.slice(0,2).map(wLabel).join(', ')}${ws.length>2?' 외 '+(ws.length-2)+'개':''}`:'오답 다시 풀기 (오늘 몫 없음)'}
+ for(const it of list.filter(i=>i.back))it.label='⏪ 밀린 진도 · '+it.label;
  for(const it of list.filter(i=>i.t)){const t=taskOf(it.t);it.label=t.id==='brace'?'🦷 교정기 끼기 (자기 전)':`${t.name} ${amtTxt(t,it.q)}`}
  for(const it of list.filter(i=>i.hw)){const h=(S.hw||[]).find(x=>x.id===it.hw);it.h=h;it.label=it.rec?it.rec.name:(h?hwLabel(h)+(h.due<today()&&!it.rec?' (마감 지남)':h.due===today()?' (오늘 마감)':''):'학원 숙제')}
  return list;
@@ -3018,7 +3029,7 @@ function shrinkPhoto(file){return new Promise((res,rej)=>{const url=URL.createOb
 
 /* --- 설정 --- */
 function pSet(){const st=S.settings,rw=st.rw;
- return nightCard()+`${window.KFW_APP?`<div class="card"><h3>가족 계정</h3><p class="sub">${esc(window.KFW_email?window.KFW_email():'')} 으로 로그인되어 있어요. 아이 폰과 부모님 폰 모두 이 계정으로 로그인하면 기록이 함께 저장돼요.</p><button class="btn sm g" data-act="kfwOut" style="margin-top:8px">로그아웃</button></div>`:''}<div class="card"><h3>기본</h3><div class="lst">
+ return bkCard()+nightCard()+`${window.KFW_APP?`<div class="card"><h3>가족 계정</h3><p class="sub">${esc(window.KFW_email?window.KFW_email():'')} 으로 로그인되어 있어요. 아이 폰과 부모님 폰 모두 이 계정으로 로그인하면 기록이 함께 저장돼요.</p><button class="btn sm g" data-act="kfwOut" style="margin-top:8px">로그아웃</button></div>`:''}<div class="card"><h3>기본</h3><div class="lst">
  <div class="li"><span class="t"><b>가족 이름</b><small>운영자 화면에만 보여요</small></span><input data-act="famName" value="${esc(S.famName||'')}" maxlength="12" style="width:140px"></div>
  <label class="li"><input type="checkbox" data-act="sBool" data-f="sound" ${st.sound?'checked':''}><span class="t">효과음</span></label>
  <label class="li"><input type="checkbox" data-act="sBool" data-f="big" ${st.big?'checked':''}><span class="t">큰 글씨</span></label>
@@ -3067,6 +3078,13 @@ A.startNew=async d=>{UI.busy=true;await wipeOld();S=defState(d.v==='1');migrate(
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.tagName==='SELECT'||(el.tagName==='INPUT'&&el.type!=='button'))return;const f=A[el.dataset.act];if(f){if(el.tagName!=='SUMMARY')e.preventDefault();Promise.resolve(f(el.dataset,el,e)).catch(err=>{console.error(err);UI.busy=false;toast('문제가 생겼어요. 다시 시도해 주세요.')})}});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-act]');if(!el||!/SELECT|INPUT/.test(el.tagName))return;const f=A[el.dataset.act];if(f)Promise.resolve(f(el.dataset,el,e)).catch(err=>console.error(err))});
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(pendingRender&&!UI.busy&&!document.querySelector('#layer .ov')){const a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))render()}},300)});
+/* ⏪ 밀린 진도 따라잡기 */
+function bkCard(){const cu=bkRule();const rows=S.kids.flatMap(k=>{const cids=[...new Set(Object.values(k.routine||{}).flat().filter(s=>s&&s.c).map(s=>s.c))];return cids.map(cid=>{const c=courseOf(cid);const n=c?backlog(k,cid,today()):0;return n?`<p class="note"><b>${esc(k.name)}</b> · ${esc(c.name)}: 밀린 진도 ${n}개${n>BK_MAX?` (하루 최대 ${BK_MAX}개씩 떠요)`:''}</p>`:''})}).join('');
+ return `<div class="card"><h3>⏪ 밀린 진도 따라잡기</h3><p class="sub">진도를 다 못 한 날이 있으면, 다음 날 그날 진도에 <b>밀린 진도</b>가 더 붙어서 떠요. 계획한 끝나는 날이 뒤로 밀리지 않아요. (쉬는 날·오늘만 뺀 날은 밀린 걸로 안 쳐요)</p>
+ <label class="li"><input type="checkbox" id="bk_on" ${cu.on?'checked':''} data-act="bkSave"><span class="t">켜기</span></label>${rows||'<p class="note">지금 밀린 진도는 없어요.</p>'}
+ ${rows?'<button class="btn sm g" data-act="bkClear">밀린 진도 비우기 (오늘부터 다시 세기)</button>':''}</div>`}
+A.bkSave=()=>{const on=document.getElementById('bk_on').checked;S.catchup={on,from:on?today():(bkRule().from||BK0)};toast(on?'켰어요. 오늘부터 밀린 진도를 세요.':'껐어요. 못 한 진도는 다음 날 이어서 해요.');pRefresh()};
+A.bkClear=async()=>{if(!await confirmDlg('밀린 진도를 비울까요?\n지금까지 밀린 건 따로 띄우지 않고, 오늘부터 다시 세요. (진도 순서는 그대로 이어져요)','비우기'))return;S.catchup={on:true,from:today()};toast('비웠어요.');pRefresh()};
 /* 🌙 밤 몬스터 설정 (바꾼 날부터 앞으로만) */
 function nightCard(){const nr=nightRule(today())||{on:false,gold:10,brace:true};
  const hist=S.kids.map(k=>{const c=compute(k);const l=(c.night||[]).slice(-5).reverse();return l.length?`<p class="note"><b>${esc(k.name)}</b> 최근: ${l.map(x=>`${x.date.slice(5).replace('-','/')} −${x.gold}G${x.brace?'🦷':''}`).join(' · ')}</p>`:''}).join('');
